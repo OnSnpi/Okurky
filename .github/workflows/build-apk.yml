@@ -1,63 +1,167 @@
-name: Build Android APK
+name: Build Okurky Android APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Setup Java JDK 17
-        uses: actions/setup-java@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Add Android platform if missing
+      - name: Install librsvg2-bin for vector icon generation
         run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+
+      - name: Restore Persistent Android Signing Keystore
+        run: |
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "CHYBA: Secret KEYSTORE_BASE64 je prazdny!"
+            exit 1
           fi
+          mkdir -p "$GITHUB_WORKSPACE/keystore"
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\n\r ' | base64 --decode > "$GITHUB_WORKSPACE/keystore/ondrandy.keystore"
+          keytool -list -keystore "$GITHUB_WORKSPACE/keystore/ondrandy.keystore" -storepass android
 
-      - name: Generate Android App Icons from SVG
+      - name: Initialize Capacitor 6 Android Project
         run: |
-          node -e "
-            const sharp = require('sharp');
-            (async () => {
-              await sharp('assets/icon.svg').resize(1024, 1024).png().toFile('assets/icon-only.png');
-              await sharp('assets/icon.svg').resize(1024, 1024).png().toFile('assets/icon-foreground.png');
-              await sharp({
-                create: { width: 1024, height: 1024, channels: 4, background: '#e0f2fe' }
-              }).png().toFile('assets/icon-background.png');
-            })();
-          "
-          npx capacitor-assets generate --android
+          npm init -y
+          npm install @capacitor/core@^6.0.0 @capacitor/cli@^6.0.0 @capacitor/android@^6.0.0 @capacitor/preferences@^6.0.0 @capacitor/haptics@^6.0.0
+          npx cap init "Okurky" "cz.okurky.game" --web-dir www
+          npx cap add android
 
-      - name: Sync Capacitor
-        run: npx cap sync android
-
-      - name: Build Debug APK
-        working-directory: android
+      - name: Lock Portrait Orientation in AndroidManifest.xml
         run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/g' "$MANIFEST"
+
+      - name: Generate 512x512 Pickle Jar Android App Icon (incl. Adaptive Icons)
+        run: |
+          cat << 'EOF' > app-icon.svg
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512">
+            <defs>
+              <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="100%" stop-color="#bae6fd"/>
+              </linearGradient>
+              <linearGradient id="jarGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.78"/>
+                <stop offset="50%" stop-color="#e0f2fe" stop-opacity="0.48"/>
+                <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.68"/>
+              </linearGradient>
+              <linearGradient id="pickleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#84cc16"/>
+                <stop offset="55%" stop-color="#65a30d"/>
+                <stop offset="100%" stop-color="#4d7c0f"/>
+              </linearGradient>
+              <linearGradient id="lidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#60a5fa"/>
+                <stop offset="100%" stop-color="#2563eb"/>
+              </linearGradient>
+            </defs>
+
+            <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+
+            <g transform="translate(82, 82) scale(0.84)">
+              <ellipse cx="512" cy="865" rx="230" ry="34" fill="#0284c7" fill-opacity="0.18"/>
+              <rect x="290" y="275" width="444" height="565" rx="68" fill="url(#jarGlass)" stroke="#2563eb" stroke-width="26"/>
+              <rect x="312" y="340" width="400" height="480" rx="50" fill="#bef264" fill-opacity="0.28"/>
+
+              <g transform="translate(425, 580) rotate(-7)">
+                <rect x="-56" y="-195" width="112" height="390" rx="56" fill="url(#pickleGrad)" stroke="#365314" stroke-width="14"/>
+                <circle cx="-18" cy="-110" r="9" fill="#365314" fill-opacity="0.45"/>
+                <circle cx="20" cy="-45" r="11" fill="#365314" fill-opacity="0.45"/>
+                <circle cx="-16" cy="35" r="10" fill="#365314" fill-opacity="0.45"/>
+                <circle cx="16" cy="115" r="8" fill="#365314" fill-opacity="0.45"/>
+                <path d="M -26 -140 Q -34 0 -24 135" fill="none" stroke="#d9f99d" stroke-width="10" stroke-linecap="round" stroke-opacity="0.65"/>
+              </g>
+
+              <g transform="translate(600, 585) rotate(8)">
+                <rect x="-56" y="-190" width="112" height="380" rx="56" fill="url(#pickleGrad)" stroke="#365314" stroke-width="14"/>
+                <circle cx="18" cy="-105" r="10" fill="#365314" fill-opacity="0.45"/>
+                <circle cx="-20" cy="-35" r="9" fill="#365314" fill-opacity="0.45"/>
+                <circle cx="18" cy="45" r="11" fill="#365314" fill-opacity="0.45"/>
+                <circle cx="-15" cy="120" r="8" fill="#365314" fill-opacity="0.45"/>
+                <path d="M -24 -135 Q -32 0 -22 130" fill="none" stroke="#d9f99d" stroke-width="10" stroke-linecap="round" stroke-opacity="0.65"/>
+              </g>
+
+              <path d="M 342 335 L 342 775" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-opacity="0.75"/>
+              <rect x="330" y="215" width="364" height="68" rx="24" fill="url(#lidGrad)" stroke="#1d4ed8" stroke-width="18"/>
+              <path d="M 512 215 L 512 145" stroke="#1d4ed8" stroke-width="22" stroke-linecap="round"/>
+              <circle cx="512" cy="140" r="16" fill="#60a5fa" stroke="#1d4ed8" stroke-width="12"/>
+            </g>
+          </svg>
+          EOF
+
+          rsvg-convert -w 512 -h 512 app-icon.svg -o icon-512.png
+
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/$dir"
+            cp icon-512.png "android/app/src/main/res/$dir/ic_launcher.png"
+            cp icon-512.png "android/app/src/main/res/$dir/ic_launcher_round.png"
+            cp icon-512.png "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+          done
+
+          mkdir -p android/app/src/main/res/values
+          cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#e0f2fe</color>
+          </resources>
+          EOF
+
+      - name: Configure Explicit Signing and versionCode in build.gradle
+        run: |
+          BUILD_GRADLE="android/app/build.gradle"
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/g" "$BUILD_GRADLE"
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/g" "$BUILD_GRADLE"
+          cat << 'EOF' >> "$BUILD_GRADLE"
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file("${System.getenv('GITHUB_WORKSPACE')}/keystore/ondrandy.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.debug
+                  }
+              }
+          }
+          EOF
+          npx cap sync android
+
+      - name: Build Signed Debug APK
+        run: |
+          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Okurky.apk
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload Okurky.apk Artifact
+        uses: actions/upload-artifact@v5
         with:
-          name: Okurky-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Okurky-APK
+          path: Okurky.apk
