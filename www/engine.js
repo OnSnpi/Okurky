@@ -35,9 +35,22 @@ window.Okurky.Engine = (function () {
   function pushHistory() {
     if (!state) return;
     historyStack.push(cloneState(state));
-    if (historyStack.length > 20) {
+    if (historyStack.length > 15) {
       historyStack.shift();
     }
+  }
+
+  function canUndo() {
+    return Boolean(state && !state.isGameOver && historyStack.length > 0);
+  }
+
+  function undo() {
+    if (!canUndo()) return false;
+    const prev = historyStack.pop();
+    if (!prev) return false;
+    prev.isPaused = false;
+    state = prev;
+    return true;
   }
 
   function shuffleArray(arr) {
@@ -60,19 +73,16 @@ window.Okurky.Engine = (function () {
     return Cfg.JAR_VARIANTS.find(function (v) { return v.id === chosenId; }) || Cfg.JAR_VARIANTS[0];
   }
 
-  // Cílový počet sklenic na ploše podle aktuálního skóre (4 -> 3 -> 2)
   function getTargetJarCount(score) {
     if (score < 10) return 4;
     if (score < 28) return 3;
     return 2;
   }
 
-  // Násobitel rychlosti pohybu a otáčení polštářku podle skóre
   function getSpeedMultiplier(score) {
     return Math.min(2.25, 1 + score * 0.024);
   }
 
-  // Doba života sklenice v sekundách (null = bez časovače na začátku hry)
   function getJarLifetime(score) {
     if (score < Cfg.GAME.TIMER_START_SCORE) return null;
     const extra = Math.max(0, score - Cfg.GAME.TIMER_START_SCORE);
@@ -181,7 +191,6 @@ window.Okurky.Engine = (function () {
     const mult = getSpeedMultiplier(state.score);
     const c = state.cushion;
 
-    // Pohyb polštářku a odrazy od stěn
     c.x += c.vx * mult * clampedDt;
     c.y += c.vy * mult * clampedDt;
 
@@ -202,10 +211,8 @@ window.Okurky.Engine = (function () {
       c.vy = -Math.abs(c.vy);
     }
 
-    // Otáčení polštářku
     c.angle += c.rotDir * Cfg.GAME.BASE_ROT_SPEED * mult * clampedDt;
 
-    // Teleportace v pokročilé fázi hry
     let teleported = false;
     if (state.score >= Cfg.GAME.TELEPORT_START_SCORE) {
       c.teleportTimer -= clampedDt;
@@ -218,7 +225,6 @@ window.Okurky.Engine = (function () {
       c.teleportWarn = false;
     }
 
-    // Odpočet času u jednotlivých sklenic
     const expiredJars = [];
     for (let i = state.jars.length - 1; i >= 0; i--) {
       const jar = state.jars[i];
@@ -249,21 +255,19 @@ window.Okurky.Engine = (function () {
     return diff;
   }
 
-  // Výstřel (prdnutí) z polštářku – vyhodnotí zásah nejbližší sklenice v kuželu výdechu
   function triggerFart(aspectRatio) {
     if (!state || state.isGameOver || state.isPaused) {
       return null;
     }
 
-    pushHistory();
+    const snapshotBeforeShot = cloneState(state);
 
     const c = state.cushion;
     const ratio = aspectRatio || 0.6;
-    // Úhel 0 v CSS znamená míření kolmo nahoru (0, -1)
     const dirX = Math.sin(c.angle);
     const dirY = -Math.cos(c.angle);
 
-    // Zpětný ráz polštářku (mírné odhození dozadu a změna směru rotace)
+    // Zpětný ráz polštářku
     const baseSpeed = Cfg.GAME.BASE_SPEED;
     c.vx = -dirX * baseSpeed * 1.15;
     c.vy = -dirY * baseSpeed * 1.15;
@@ -293,11 +297,12 @@ window.Okurky.Engine = (function () {
     }
 
     if (hitIndex !== -1) {
+      // Po zásahu se historie vyčistí (nelze vracet už rozbitou sklenici)
+      historyStack = [];
       const hitJar = state.jars[hitIndex];
       state.jars.splice(hitIndex, 1);
       state.score += hitJar.pickles;
 
-      // Při zásahu se vzduch nespotřebuje, naopak se 1 doplní až do maxima
       if (state.air < Cfg.GAME.MAX_AIR) {
         state.air += 1;
       }
@@ -315,11 +320,17 @@ window.Okurky.Engine = (function () {
       };
     }
 
-    // Výstřel naprázdno -> ubere 1 vzduch
+    // Výstřel naprázdno -> uložíme stav před výstřelem pro případné Zpět a ubereme 1 vzduch
+    historyStack.push(snapshotBeforeShot);
+    if (historyStack.length > 10) {
+      historyStack.shift();
+    }
+
     state.air = Math.max(0, state.air - 1);
     if (state.air === 0) {
       state.isGameOver = true;
       state.isPaused = false;
+      historyStack = [];
     }
 
     return {
@@ -335,7 +346,7 @@ window.Okurky.Engine = (function () {
 
   function serialize() {
     return JSON.stringify({
-      version: 1,
+      version: 2,
       nextJarUid: nextJarUid,
       state: state
     });
@@ -366,6 +377,8 @@ window.Okurky.Engine = (function () {
     setPaused: setPaused,
     step: step,
     triggerFart: triggerFart,
+    canUndo: canUndo,
+    undo: undo,
     serialize: serialize,
     restoreFromJSON: restoreFromJSON,
     getState: getState
