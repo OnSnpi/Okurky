@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Okurky</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Horní lišta -->
+    <header class="top-bar">
+      <div class="brand-wrap">
+        <span class="app-title" data-i18n="appTitle">Okurky</span>
+        <span id="royalBadge" class="royal-badge hidden" title="Royal Mode">👑</span>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" id="scorePill">
+          <span class="stat-icon">🥒</span>
+          <span id="scoreValue" class="stat-val">0</span>
+        </div>
+        <div class="stat-pill" id="bestPill">
+          <span class="stat-icon">🏆</span>
+          <span id="bestValue" class="stat-val">0</span>
+        </div>
+        <div class="air-meter" id="airMeter" aria-label="Vzduch"></div>
+      </div>
+    </header>
+
+    <!-- Pevný status-bar bez skákání layoutu -->
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite">
+      Připrav se a klepni pro prdnutí!
+    </div>
+
+    <!-- Hlavní herní plocha -->
+    <main class="arena-wrap">
+      <div id="arena" class="arena" role="button" tabindex="0" aria-label="Herní plocha">
+        <!-- SVG sdílené gradienty a definice -->
+        <svg class="svg-defs" width="0" height="0" aria-hidden="true">
+          <defs>
+            <!-- Standardní sklenice -->
+            <linearGradient id="jarGlassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.82"/>
+              <stop offset="45%" stop-color="#e0f2fe" stop-opacity="0.48"/>
+              <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.72"/>
+            </linearGradient>
+            <!-- Royal sklenice -->
+            <linearGradient id="royalJarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.78"/>
+              <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#b45309" stop-opacity="0.65"/>
+            </linearGradient>
+            <!-- Okurka -->
+            <linearGradient id="pickleBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#84cc16"/>
+              <stop offset="55%" stop-color="#65a30d"/>
+              <stop offset="100%" stop-color="#4d7c0f"/>
+            </linearGradient>
+            <!-- Víčko -->
+            <linearGradient id="jarLidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#60a5fa"/>
+              <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+            <linearGradient id="royalLidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="50%" stop-color="#eab308"/>
+              <stop offset="100%" stop-color="#a16207"/>
+            </linearGradient>
+            <!-- Oranžový prdící polštářek -->
+            <radialGradient id="cushionGrad" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fdba74"/>
+              <stop offset="55%" stop-color="#f97316"/>
+              <stop offset="100%" stop-color="#c2410c"/>
+            </radialGradient>
+            <radialGradient id="royalCushionGrad" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="50%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#92400e"/>
+            </radialGradient>
+          </defs>
+        </svg>
+
+        <!-- Vrstva sklenic -->
+        <div id="jarsLayer" class="arena-layer"></div>
+
+        <!-- Vrstva efektů (obláčky, střepy, +body) -->
+        <div id="fxLayer" class="arena-layer fx-layer"></div>
+
+        <!-- Prdící polštářek -->
+        <div id="cushionActor" class="cushion-actor">
+          <div class="aim-guide" id="aimGuide">
+            <span></span><span></span><span></span>
+          </div>
+          <svg id="cushionSvg" viewBox="-70 -95 140 175" class="cushion-svg">
+            <!-- Hrdlo výdechu směřující nahoru (0 rad = nahoru) -->
+            <path class="cushion-nozzle" d="M -9 -32 L -13 -68 Q 0 -75 13 -68 L 9 -32 Z" />
+            <!-- Srdčitý / ledvinovitý tvar podle kresby dětí -->
+            <path class="cushion-body" d="M 0 -26 C -16 -56 -56 -48 -56 -8 C -56 36 -24 64 0 66 C 24 64 56 36 56 -8 C 56 -48 16 -56 0 -26 Z" />
+            <!-- Jemný odlesk na polštářku -->
+            <path class="cushion-shine" d="M -36 -16 C -36 -30 -22 -34 -14 -24" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity="0.55" />
+          </svg>
+        </div>
+      </div>
+    </main>
+
+    <!-- Spodní ovládací lišta -->
+    <footer class="controls">
+      <button type="button" id="btnNewGame" class="ctrl-btn primary">
+        <span class="btn-ico">🔄</span>
+        <span data-i18n="newGame">Nová hra</span>
+      </button>
+      <button type="button" id="btnPause" class="ctrl-btn">
+        <span class="btn-ico" id="pauseIcon">⏸️</span>
+        <span id="pauseLabel" data-i18n="pause">Pauza</span>
+      </button>
+      <button type="button" id="btnHelp" class="ctrl-btn">
+        <span class="btn-ico">❓</span>
+        <span data-i18n="help">Návod</span>
+      </button>
+      <button type="button" id="btnSettings" class="ctrl-btn">
+        <span class="btn-ico">⚙️</span>
+        <span data-i18n="settings">Nastavení</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- MODÁL: Návod -->
+  <div id="modalHelp" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 data-i18n="helpTitle">Jak hrát Okurky</h2>
+        <button type="button" class="close-btn" data-close="modalHelp">✕</button>
+      </div>
+      <div class="modal-body">
+        <ul class="help-list">
+          <li data-i18n="helpRule1">💨 Oranžový prdící polštářek se sám pohybuje a otáčí po ploše.</li>
+          <li data-i18n="helpRule2">👆 Klepni kamkoli na plochu ve chvíli, kdy hrdlo polštářku míří na sklenici.</li>
+          <li data-i18n="helpRule3">🥒 Zásah rozbije sklenici a přičte 2 nebo 3 okurky podle jejího obsahu.</li>
+          <li data-i18n="helpRule4">🫧 Výstřel naprázdno ubere 1 vzduch z polštářku. Když dojde vzduch, hra končí!</li>
+          <li data-i18n="helpRule5">⚡ S rostoucím skóre se hra zrychluje, sklenic ubývá a objeví se jim odpočet.</li>
+        </ul>
+        <p class="credits-note">Autor: Vika &amp; Kristka</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ctrl-btn primary full" data-close="modalHelp" data-i18n="gotIt">Rozumím!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODÁL: Nastavení -->
+  <div id="modalSettings" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 data-i18n="settingsTitle">Nastavení</h2>
+        <button type="button" class="close-btn" data-close="modalSettings">✕</button>
+      </div>
+      <div class="modal-body settings-list">
+        <label class="setting-row">
+          <span data-i18n="optSound">Zvuky (Web Audio)</span>
+          <input type="checkbox" id="toggleSound" checked />
+        </label>
+        <label class="setting-row">
+          <span data-i18n="optHaptics">Vibrace</span>
+          <input type="checkbox" id="toggleHaptics" checked />
+        </label>
+        <div class="setting-row">
+          <span data-i18n="optLang">Jazyk / Language</span>
+          <select id="selectLang" class="lang-select">
+            <option value="cs">Čeština</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="setting-row royal-row" id="royalSettingRow">
+          <div>
+            <div class="royal-title" data-i18n="optRoyal">👑 Royal motiv</div>
+            <div class="royal-sub" id="royalHint">Odemkne se při 30 sebraných okurkách</div>
+          </div>
+          <input type="checkbox" id="toggleRoyal" disabled />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ctrl-btn primary full" data-close="modalSettings" data-i18n="close">Zavřít</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODÁL: Potvrzení nové hry -->
+  <div id="modalConfirmNew" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 data-i18n="confirmNewTitle">Nová hra?</h2>
+        <button type="button" class="close-btn" data-close="modalConfirmNew">✕</button>
+      </div>
+      <div class="modal-body">
+        <p data-i18n="confirmNewBody">Rozehraná partie se ukončí a začneš od nuly. Pokračovat?</p>
+      </div>
+      <div class="modal-footer dual">
+        <button type="button" class="ctrl-btn" data-close="modalConfirmNew" data-i18n="cancel">Zpět</button>
+        <button type="button" id="btnConfirmNewYes" class="ctrl-btn primary" data-i18n="startNew">Začít znovu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODÁL: Konec hry -->
+  <div id="modalGameOver" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card game-over-card">
+      <div class="modal-header">
+        <h2 data-i18n="gameOverTitle">Došel vzduch!</h2>
+        <button type="button" class="close-btn" data-close="modalGameOver">✕</button>
+      </div>
+      <div class="modal-body center-text">
+        <div class="big-pickle">🥒</div>
+        <p class="final-score-line">
+          <span data-i18n="finalScoreLabel">Sebrané okurky:</span>
+          <strong id="finalScoreVal">0</strong>
+        </p>
+        <p class="final-best-line">
+          <span data-i18n="finalBestLabel">Rekord:</span>
+          <strong id="finalBestVal">0</strong>
+        </p>
+        <p id="newRecordBanner" class="new-record hidden" data-i18n="newRecord">🎉 Nový rekord!</p>
+        <p id="royalUnlockedBanner" class="royal-unlocked hidden" data-i18n="royalUnlocked">👑 Odemkl jsi Royal motiv!</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnPlayAgain" class="ctrl-btn primary full" data-i18n="playAgain">Hrát znovu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
