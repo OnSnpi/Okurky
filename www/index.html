@@ -8,56 +8,60 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Horní lišta -->
-    <header class="top-bar">
-      <div class="brand-wrap">
-        <span class="app-title" data-i18n="appTitle">Okurky</span>
-        <span id="royalBadge" class="royal-badge hidden" title="Royal Mode">👑</span>
+    <!-- Horní karta po vzoru Diffequa / Homino -->
+    <header class="top-card">
+      <div class="top-left">
+        <span class="top-stat"><span data-i18n="collectedLabel">Sebráno:</span> <strong id="scoreValue">0</strong></span>
+        <div class="air-dots" id="airMeter" aria-label="Vzduch"></div>
       </div>
 
-      <div class="hud-stats">
-        <div class="stat-pill" id="scorePill">
-          <span class="stat-icon">🥒</span>
-          <span id="scoreValue" class="stat-val">0</span>
-        </div>
-        <div class="stat-pill" id="bestPill">
-          <span class="stat-icon">🏆</span>
-          <span id="bestValue" class="stat-val">0</span>
-        </div>
-        <div class="air-meter" id="airMeter" aria-label="Vzduch"></div>
+      <div class="top-brand">
+        <svg class="brand-jar-icon" viewBox="0 0 36 42" width="22" height="26" aria-hidden="true">
+          <rect x="6" y="9" width="24" height="30" rx="5" fill="#e0f2fe" stroke="currentColor" stroke-width="2.6"/>
+          <rect x="11" y="14" width="6" height="20" rx="3" fill="#65a30d" transform="rotate(-5 14 24)"/>
+          <rect x="19" y="14" width="6" height="20" rx="3" fill="#65a30d" transform="rotate(5 22 24)"/>
+          <rect x="9" y="5" width="18" height="4.5" rx="2" fill="currentColor"/>
+          <path d="M 18 5 L 18 1.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <span class="app-title" data-i18n="appTitle">Okurky</span>
+      </div>
+
+      <div class="top-right">
+        <span class="top-stat"><span data-i18n="bestLabel">Rekord:</span> <strong id="bestValue">0</strong></span>
+        <button type="button" id="btnSettings" class="gear-btn" aria-label="Nastavení">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
       </div>
     </header>
 
     <!-- Pevný status-bar bez skákání layoutu -->
     <div id="statusBar" class="status-bar" role="status" aria-live="polite">
-      Připrav se a klepni pro prdnutí!
+      Zamiř hrdlem na sklenici a klepni!
     </div>
 
     <!-- Hlavní herní plocha -->
     <main class="arena-wrap">
       <div id="arena" class="arena" role="button" tabindex="0" aria-label="Herní plocha">
-        <!-- SVG sdílené gradienty a definice -->
         <svg class="svg-defs" width="0" height="0" aria-hidden="true">
           <defs>
-            <!-- Standardní sklenice -->
             <linearGradient id="jarGlassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.82"/>
-              <stop offset="45%" stop-color="#e0f2fe" stop-opacity="0.48"/>
-              <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.72"/>
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.86"/>
+              <stop offset="45%" stop-color="#e0f2fe" stop-opacity="0.52"/>
+              <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.76"/>
             </linearGradient>
-            <!-- Royal sklenice -->
             <linearGradient id="royalJarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.78"/>
-              <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.35"/>
-              <stop offset="100%" stop-color="#b45309" stop-opacity="0.65"/>
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.82"/>
+              <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.38"/>
+              <stop offset="100%" stop-color="#b45309" stop-opacity="0.68"/>
             </linearGradient>
-            <!-- Okurka -->
             <linearGradient id="pickleBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#84cc16"/>
               <stop offset="55%" stop-color="#65a30d"/>
               <stop offset="100%" stop-color="#4d7c0f"/>
             </linearGradient>
-            <!-- Víčko -->
             <linearGradient id="jarLidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stop-color="#60a5fa"/>
               <stop offset="100%" stop-color="#2563eb"/>
@@ -67,7 +71,6 @@
               <stop offset="50%" stop-color="#eab308"/>
               <stop offset="100%" stop-color="#a16207"/>
             </linearGradient>
-            <!-- Oranžový prdící polštářek -->
             <radialGradient id="cushionGrad" cx="38%" cy="35%" r="65%">
               <stop offset="0%" stop-color="#fdba74"/>
               <stop offset="55%" stop-color="#f97316"/>
@@ -81,135 +84,171 @@
           </defs>
         </svg>
 
-        <!-- Vrstva sklenic -->
         <div id="jarsLayer" class="arena-layer"></div>
-
-        <!-- Vrstva efektů (obláčky, střepy, +body) -->
         <div id="fxLayer" class="arena-layer fx-layer"></div>
 
-        <!-- Prdící polštářek -->
+        <!-- Oranžový prdící polštářek dle kresby dětí -->
         <div id="cushionActor" class="cushion-actor">
           <div class="aim-guide" id="aimGuide">
             <span></span><span></span><span></span>
           </div>
           <svg id="cushionSvg" viewBox="-70 -95 140 175" class="cushion-svg">
-            <!-- Hrdlo výdechu směřující nahoru (0 rad = nahoru) -->
             <path class="cushion-nozzle" d="M -9 -32 L -13 -68 Q 0 -75 13 -68 L 9 -32 Z" />
-            <!-- Srdčitý / ledvinovitý tvar podle kresby dětí -->
             <path class="cushion-body" d="M 0 -26 C -16 -56 -56 -48 -56 -8 C -56 36 -24 64 0 66 C 24 64 56 36 56 -8 C 56 -48 16 -56 0 -26 Z" />
-            <!-- Jemný odlesk na polštářku -->
             <path class="cushion-shine" d="M -36 -16 C -36 -30 -22 -34 -14 -24" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity="0.55" />
           </svg>
         </div>
       </div>
     </main>
 
-    <!-- Spodní ovládací lišta -->
+    <!-- Spodní lišta 4 tlačítek po vzoru Diffequa / Homino -->
     <footer class="controls">
-      <button type="button" id="btnNewGame" class="ctrl-btn primary">
-        <span class="btn-ico">🔄</span>
-        <span data-i18n="newGame">Nová hra</span>
-      </button>
-      <button type="button" id="btnPause" class="ctrl-btn">
-        <span class="btn-ico" id="pauseIcon">⏸️</span>
-        <span id="pauseLabel" data-i18n="pause">Pauza</span>
+      <button type="button" id="btnUndo" class="ctrl-btn" disabled>
+        <span data-i18n="undo">↩ Zpět</span>
       </button>
       <button type="button" id="btnHelp" class="ctrl-btn">
-        <span class="btn-ico">❓</span>
         <span data-i18n="help">Návod</span>
       </button>
-      <button type="button" id="btnSettings" class="ctrl-btn">
-        <span class="btn-ico">⚙️</span>
-        <span data-i18n="settings">Nastavení</span>
+      <button type="button" id="btnPause" class="ctrl-btn">
+        <span id="pauseLabel" data-i18n="pause">Pauza</span>
+      </button>
+      <button type="button" id="btnNewGame" class="ctrl-btn primary">
+        <span data-i18n="newGame">Nová hra</span>
       </button>
     </footer>
   </div>
 
-  <!-- MODÁL: Návod -->
+  <!-- MODÁL: Návod (styl Diffequa / Homino) -->
   <div id="modalHelp" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 data-i18n="helpTitle">Jak hrát Okurky</h2>
-        <button type="button" class="close-btn" data-close="modalHelp">✕</button>
-      </div>
-      <div class="modal-body">
-        <ul class="help-list">
-          <li data-i18n="helpRule1">💨 Oranžový prdící polštářek se sám pohybuje a otáčí po ploše.</li>
-          <li data-i18n="helpRule2">👆 Klepni kamkoli na plochu ve chvíli, kdy hrdlo polštářku míří na sklenici.</li>
-          <li data-i18n="helpRule3">🥒 Zásah rozbije sklenici a přičte 2 nebo 3 okurky podle jejího obsahu.</li>
-          <li data-i18n="helpRule4">🫧 Výstřel naprázdno ubere 1 vzduch z polštářku. Když dojde vzduch, hra končí!</li>
-          <li data-i18n="helpRule5">⚡ S rostoucím skóre se hra zrychluje, sklenic ubývá a objeví se jim odpočet.</li>
+    <div class="modal-card scrollable-modal">
+      <h2 class="modal-center-title" data-i18n="helpTitle">Jak hrát Okurky</h2>
+
+      <p class="modal-lead" data-i18n="helpIntro">
+        Cílem hry je nasbírat co nejvíce nakládaných okurek ze sklenic na herní ploše.
+      </p>
+
+      <p class="section-subhead" data-i18n="helpSubhead">Pravidla a ovládání:</p>
+
+      <div class="info-box neutral-box">
+        <ul class="bullet-list">
+          <li data-i18n="helpRule1"><strong>Pohyb polštářku:</strong> Oranžový prdící polštářek sám pluje po ploše a otáčí se.</li>
+          <li data-i18n="helpRule2"><strong>Klepnutí na plochu:</strong> Ve chvíli, kdy hrdlo polštářku míří na sklenici, klepni kamkoli na displej.</li>
+          <li data-i18n="helpRule3"><strong>Sklenice okurek:</strong> Zásah rozbije sklenici a přičte 2 nebo 3 okurky podle toho, kolik jich je uvnitř.</li>
+          <li data-i18n="helpRule4"><strong>Zásoba vzduchu:</strong> Máš 5 vzduchů (tečky nahoře). Zásah vzduch doplní, výstřel naprázdno 1 ubere.</li>
         </ul>
-        <p class="credits-note">Autor: Vika &amp; Kristka</p>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="ctrl-btn primary full" data-close="modalHelp" data-i18n="gotIt">Rozumím!</button>
+
+      <div class="info-box green-box">
+        <p class="box-title" data-i18n="helpGradTitle">Postupná gradace hry:</p>
+        <ul class="compact-list">
+          <li data-i18n="helpGrad1">• S rostoucím skóre se polštářek pohybuje i točí rychleji.</li>
+          <li data-i18n="helpGrad2">• Na ploše postupně ubývá sklenic (ze 4 na 3 a poté na 2).</li>
+          <li data-i18n="helpGrad3">• Od 10 okurek dostanou sklenice časový posuvník a od 24 okurek se polštářek občas přemístí.</li>
+        </ul>
       </div>
+
+      <p class="warning-note" data-i18n="helpWarn">
+        <strong>Pozor:</strong> Jakmile spotřebuješ všechen vzduch, partie končí!
+      </p>
+
+      <button type="button" class="modal-cta-btn" data-close="modalHelp" data-i18n="gotIt">Rozumím, hrát</button>
+      <div class="modal-copyright">© 2026 Viktorka &amp; Kristka &amp; Ondrandy</div>
     </div>
   </div>
 
-  <!-- MODÁL: Nastavení -->
+  <!-- MODÁL: Nastavení (styl Diffequa / Homino s 2×2 volbou motivů) -->
   <div id="modalSettings" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 data-i18n="settingsTitle">Nastavení</h2>
-        <button type="button" class="close-btn" data-close="modalSettings">✕</button>
+    <div class="modal-card scrollable-modal">
+      <h2 class="modal-center-title" data-i18n="settingsTitle">Nastavení hry</h2>
+
+      <div class="stats-strip">
+        <span data-i18n="statsRecordLabel">🏆 Nejlepší rekord:</span>
+        <strong id="settingsBestVal">0</strong>
       </div>
-      <div class="modal-body settings-list">
-        <label class="setting-row">
-          <span data-i18n="optSound">Zvuky (Web Audio)</span>
-          <input type="checkbox" id="toggleSound" checked />
-        </label>
-        <label class="setting-row">
-          <span data-i18n="optHaptics">Vibrace</span>
-          <input type="checkbox" id="toggleHaptics" checked />
-        </label>
-        <div class="setting-row">
-          <span data-i18n="optLang">Jazyk / Language</span>
-          <select id="selectLang" class="lang-select">
-            <option value="cs">Čeština</option>
-            <option value="en">English</option>
-          </select>
-        </div>
-        <div class="setting-row royal-row" id="royalSettingRow">
-          <div>
-            <div class="royal-title" data-i18n="optRoyal">👑 Royal motiv</div>
-            <div class="royal-sub" id="royalHint">Odemkne se při 30 sebraných okurkách</div>
-          </div>
-          <input type="checkbox" id="toggleRoyal" disabled />
+
+      <div class="setting-group">
+        <div class="setting-group-label" data-i18n="optLang">Jazyk / Language</div>
+        <div class="grid-2">
+          <button type="button" id="btnLangCs" class="tile-btn">
+            <span class="tile-inline">🇨🇿 Čeština</span>
+          </button>
+          <button type="button" id="btnLangEn" class="tile-btn">
+            <span class="tile-inline">🇬🇧 English</span>
+          </button>
         </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="ctrl-btn primary full" data-close="modalSettings" data-i18n="close">Zavřít</button>
+
+      <div class="setting-group">
+        <div class="setting-group-label" data-i18n="optAudioHaptics">Zvuk a vibrace</div>
+        <div class="grid-2">
+          <button type="button" id="btnToggleSound" class="tile-btn">
+            <span id="soundTileText">🔊 Zvuky: Zap</span>
+          </button>
+          <button type="button" id="btnToggleHaptics" class="tile-btn">
+            <span id="hapticsTileText">📳 Vibrace: Zap</span>
+          </button>
+        </div>
       </div>
+
+      <div class="setting-group">
+        <div class="setting-group-label" data-i18n="optTheme">Barevný motiv</div>
+        <div class="grid-2 theme-grid">
+          <button type="button" class="tile-btn theme-tile" data-theme="classic">
+            <span class="check-badge">✓</span>
+            <span class="theme-swatch swatch-classic"></span>
+            <strong data-i18n="themeClassic">Klasický</strong>
+            <small class="theme-status" data-status-for="classic">Základní</small>
+          </button>
+
+          <button type="button" class="tile-btn theme-tile" data-theme="emerald">
+            <span class="check-badge">✓</span>
+            <span class="theme-swatch swatch-emerald"></span>
+            <strong data-i18n="themeEmerald">Smaragdový</strong>
+            <small class="theme-status" data-status-for="emerald">🔒 15 okurek</small>
+          </button>
+
+          <button type="button" class="tile-btn theme-tile" data-theme="tournament">
+            <span class="check-badge">✓</span>
+            <span class="theme-swatch swatch-tournament"></span>
+            <strong data-i18n="themeTournament">Turnajový</strong>
+            <small class="theme-status" data-status-for="tournament">🔒 30 okurek</small>
+          </button>
+
+          <button type="button" class="tile-btn theme-tile" data-theme="royal">
+            <span class="check-badge">✓</span>
+            <span class="theme-swatch swatch-royal">👑</span>
+            <strong data-i18n="themeRoyal">Královský</strong>
+            <small class="theme-status" data-status-for="royal">🔒 50 okurek</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="info-box neutral-box small-text" data-i18n="unlockInfoBox">
+        <strong>Odemknutí bonusů:</strong> Nasbírej v jedné hře <strong>15 okurek</strong> = Smaragdový stůl, <strong>30</strong> = Turnajový motiv, <strong>50</strong> = Královská zlatá edice.
+      </div>
+
+      <button type="button" class="modal-cta-btn" data-close="modalSettings" data-i18n="saveAndClose">Uložit a zavřít</button>
+      <div class="modal-copyright">© 2026 Viktorka &amp; Kristka &amp; Ondrandy</div>
     </div>
   </div>
 
   <!-- MODÁL: Potvrzení nové hry -->
   <div id="modalConfirmNew" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <div class="modal-header">
-        <h2 data-i18n="confirmNewTitle">Nová hra?</h2>
-        <button type="button" class="close-btn" data-close="modalConfirmNew">✕</button>
-      </div>
-      <div class="modal-body">
-        <p data-i18n="confirmNewBody">Rozehraná partie se ukončí a začneš od nuly. Pokračovat?</p>
-      </div>
-      <div class="modal-footer dual">
-        <button type="button" class="ctrl-btn" data-close="modalConfirmNew" data-i18n="cancel">Zpět</button>
-        <button type="button" id="btnConfirmNewYes" class="ctrl-btn primary" data-i18n="startNew">Začít znovu</button>
+      <h2 class="modal-center-title" data-i18n="confirmNewTitle">Nová hra?</h2>
+      <p class="modal-lead center-text" data-i18n="confirmNewBody">Rozehraná partie se ukončí a začneš od nuly. Pokračovat?</p>
+      <div class="grid-2 modal-dual-btns">
+        <button type="button" class="ctrl-btn modal-sec-btn" data-close="modalConfirmNew" data-i18n="cancel">Zpět</button>
+        <button type="button" id="btnConfirmNewYes" class="modal-cta-btn no-margin" data-i18n="startNew">Začít znovu</button>
       </div>
     </div>
   </div>
 
   <!-- MODÁL: Konec hry -->
   <div id="modalGameOver" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card game-over-card">
-      <div class="modal-header">
-        <h2 data-i18n="gameOverTitle">Došel vzduch!</h2>
-        <button type="button" class="close-btn" data-close="modalGameOver">✕</button>
-      </div>
-      <div class="modal-body center-text">
+    <div class="modal-card">
+      <h2 class="modal-center-title" data-i18n="gameOverTitle">Došel vzduch!</h2>
+      <div class="info-box neutral-box center-text">
         <div class="big-pickle">🥒</div>
         <p class="final-score-line">
           <span data-i18n="finalScoreLabel">Sebrané okurky:</span>
@@ -220,11 +259,10 @@
           <strong id="finalBestVal">0</strong>
         </p>
         <p id="newRecordBanner" class="new-record hidden" data-i18n="newRecord">🎉 Nový rekord!</p>
-        <p id="royalUnlockedBanner" class="royal-unlocked hidden" data-i18n="royalUnlocked">👑 Odemkl jsi Royal motiv!</p>
+        <p id="themeUnlockedBanner" class="royal-unlocked hidden"></p>
       </div>
-      <div class="modal-footer">
-        <button type="button" id="btnPlayAgain" class="ctrl-btn primary full" data-i18n="playAgain">Hrát znovu</button>
-      </div>
+      <button type="button" id="btnPlayAgain" class="modal-cta-btn" data-i18n="playAgain">Hrát znovu</button>
+      <div class="modal-copyright">© 2026 Viktorka &amp; Kristka &amp; Ondrandy</div>
     </div>
   </div>
 
