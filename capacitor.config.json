@@ -1,1 +1,9 @@
-
+{
+  "appId": "cz.okurky.game",
+  "appName": "Okurky",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#f0f2f5"
+  }
+}
