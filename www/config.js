@@ -21,9 +21,9 @@ window.Okurky.Config = {
 
   THEME_UNLOCKS: {
     classic: 0,
-    emerald: 15,
-    tournament: 30,
-    royal: 50
+    emerald: 75,
+    tournament: 150,
+    royal: 250
   },
 
   JAR_VARIANTS: [
@@ -72,7 +72,7 @@ window.Okurky.Config = {
       statusBase: 'Základní',
       statusUnlocked: 'Odemčeno',
       statusLockedFmt: '🔒 {n} okurek',
-      unlockInfoBox: 'Odemknutí bonusů: Nasbírej v jedné hře 15 okurek = Smaragdový stůl, 30 = Turnajový motiv, 50 = Královská zlatá edice.',
+      unlockInfoBox: 'Odemknutí bonusů: Nasbírej v jedné hře 75 okurek = Smaragdový stůl, 150 = Turnajový motiv, 250 = Královská zlatá edice.',
       saveAndClose: 'Uložit a zavřít',
       confirmNewTitle: 'Nová hra?',
       confirmNewBody: 'Rozehraná partie se ukončí a začneš od nuly. Pokračovat?',
@@ -130,7 +130,7 @@ window.Okurky.Config = {
       statusBase: 'Default',
       statusUnlocked: 'Unlocked',
       statusLockedFmt: '🔒 {n} pickles',
-      unlockInfoBox: 'Unlock bonuses: Collect 15 pickles in a single game = Emerald table, 30 = Tournament theme, 50 = Royal Gold Edition.',
+      unlockInfoBox: 'Unlock bonuses: Collect 75 pickles in a single game = Emerald table, 150 = Tournament theme, 250 = Royal Gold Edition.',
       saveAndClose: 'Save & Close',
       confirmNewTitle: 'New Game?',
       confirmNewBody: 'Current progress will be reset. Continue?',
