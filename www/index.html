@@ -9,14 +9,14 @@
 <body>
   <div class="app-shell">
     <!-- Horní karta po vzoru Diffequa / Homino -->
+    <!-- Horní karta po vzoru Diffequa / Homino -->
     <header class="top-card">
       <div class="top-left">
         <span class="top-stat"><span data-i18n="collectedLabel">Sebráno:</span> <strong id="scoreValue">0</strong></span>
-        <div class="air-dots" id="airMeter" aria-label="Vzduch"></div>
       </div>
 
       <div class="top-brand">
-        <svg class="brand-jar-icon" viewBox="0 0 36 42" width="22" height="26" aria-hidden="true">
+        <svg class="brand-jar-icon" viewBox="0 0 36 42" width="20" height="24" aria-hidden="true">
           <rect x="6" y="9" width="24" height="30" rx="5" fill="#e0f2fe" stroke="currentColor" stroke-width="2.6"/>
           <rect x="11" y="14" width="6" height="20" rx="3" fill="#65a30d" transform="rotate(-5 14 24)"/>
           <rect x="19" y="14" width="6" height="20" rx="3" fill="#65a30d" transform="rotate(5 22 24)"/>
@@ -84,6 +84,10 @@
           </defs>
         </svg>
 
+        <div class="arena-air-badge" aria-label="Vzduch">
+          <div class="air-dots" id="airMeter"></div>
+        </div>
+
         <div id="jarsLayer" class="arena-layer"></div>
         <div id="fxLayer" class="arena-layer fx-layer"></div>
 
@@ -109,8 +113,8 @@
       <button type="button" id="btnHelp" class="ctrl-btn">
         <span data-i18n="help">Návod</span>
       </button>
-      <button type="button" id="btnPause" class="ctrl-btn">
-        <span id="pauseLabel" data-i18n="pause">Pauza</span>
+      <button type="button" id="btnPause" class="ctrl-btn" aria-label="Pauza">
+        <span id="pauseLabel">⏸️</span>
       </button>
       <button type="button" id="btnNewGame" class="ctrl-btn primary">
         <span data-i18n="newGame">Nová hra</span>
@@ -204,27 +208,27 @@
             <span class="check-badge">✓</span>
             <span class="theme-swatch swatch-emerald"></span>
             <strong data-i18n="themeEmerald">Smaragdový</strong>
-            <small class="theme-status" data-status-for="emerald">🔒 15 okurek</small>
+            <small class="theme-status" data-status-for="emerald">🔒 75 okurek</small>
           </button>
 
           <button type="button" class="tile-btn theme-tile" data-theme="tournament">
             <span class="check-badge">✓</span>
             <span class="theme-swatch swatch-tournament"></span>
             <strong data-i18n="themeTournament">Turnajový</strong>
-            <small class="theme-status" data-status-for="tournament">🔒 30 okurek</small>
+            <small class="theme-status" data-status-for="tournament">🔒 150 okurek</small>
           </button>
 
           <button type="button" class="tile-btn theme-tile" data-theme="royal">
             <span class="check-badge">✓</span>
             <span class="theme-swatch swatch-royal">👑</span>
             <strong data-i18n="themeRoyal">Královský</strong>
-            <small class="theme-status" data-status-for="royal">🔒 50 okurek</small>
+            <small class="theme-status" data-status-for="royal">🔒 250 okurek</small>
           </button>
         </div>
       </div>
 
       <div class="info-box neutral-box small-text" data-i18n="unlockInfoBox">
-        <strong>Odemknutí bonusů:</strong> Nasbírej v jedné hře <strong>15 okurek</strong> = Smaragdový stůl, <strong>30</strong> = Turnajový motiv, <strong>50</strong> = Královská zlatá edice.
+        <strong>Odemknutí bonusů:</strong> Nasbírej v jedné hře <strong>75 okurek</strong> = Smaragdový stůl, <strong>150</strong> = Turnajový motiv, <strong>250</strong> = Královská zlatá edice.
       </div>
 
       <button type="button" class="modal-cta-btn" data-close="modalSettings" data-i18n="saveAndClose">Uložit a zavřít</button>
