@@ -139,147 +139,137 @@ window.Okurky.App = (function () {
     return audioCtx;
   }
 
-  // Realistický fyzikální model gumového prdícího polštářku (pulzní prskání + dvojitý rezonátor)
+  // Hlasitý, sytý zvuk prdícího polštářku (dolní propust + basový sub + pulzní prskání)
   function playFartSound(isHit) {
     const ctx = ensureAudioContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
     const stylePick = Math.random();
-    const isShortSqueak = stylePick < 0.28;
-    const isLongFlutter = stylePick > 0.72;
+    const isShortSqueak = stylePick < 0.25;
+    const isLongFlutter = stylePick > 0.70;
 
     const duration = isShortSqueak
-      ? 0.16 + Math.random() * 0.06
+      ? 0.20 + Math.random() * 0.06
       : isLongFlutter
-        ? 0.42 + Math.random() * 0.14
-        : 0.26 + Math.random() * 0.09;
+        ? 0.48 + Math.random() * 0.14
+        : 0.30 + Math.random() * 0.10;
 
-    const jitter = 0.88 + Math.random() * 0.26;
-    const volScale = 0.88 + Math.random() * 0.24;
+    const jitter = 0.88 + Math.random() * 0.24;
+    const volScale = 0.90 + Math.random() * 0.20;
 
-    // 1. Základní pulzy chvějící se gumy (nízkofrekvenční pilovitá vlna)
-    const fundamental = ctx.createOscillator();
-    fundamental.type = 'sawtooth';
+    // 1. Hlavní pilovitý oscilátor gumové membrány
+    const mainOsc = ctx.createOscillator();
+    mainOsc.type = 'sawtooth';
+    const fStart = (isShortSqueak ? 96 : 74) * jitter;
+    const fMid = (isLongFlutter ? 58 : 78) * jitter;
+    const fEnd = (isShortSqueak ? 52 : 36) * jitter;
 
-    const fStart = (isShortSqueak ? 92 : 68) * jitter;
-    const fMid = (isLongFlutter ? 56 : 74) * jitter;
-    const fEnd = (isShortSqueak ? 54 : 38) * jitter;
+    mainOsc.frequency.setValueAtTime(fStart, now);
+    mainOsc.frequency.linearRampToValueAtTime(fMid, now + duration * 0.32);
+    mainOsc.frequency.exponentialRampToValueAtTime(Math.max(28, fEnd), now + duration);
 
-    fundamental.frequency.setValueAtTime(fStart, now);
-    fundamental.frequency.linearRampToValueAtTime(fMid, now + duration * 0.35);
-    fundamental.frequency.exponentialRampToValueAtTime(Math.max(28, fEnd), now + duration);
+    // 2. Basový sub-oscilátor pro plnou hlasitost a tlak na reproduktoru mobilu
+    const subOsc = ctx.createOscillator();
+    subOsc.type = 'triangle';
+    subOsc.frequency.setValueAtTime(fStart * 0.5, now);
+    subOsc.frequency.exponentialRampToValueAtTime(Math.max(22, fEnd * 0.5), now + duration);
 
-    // 2. Rychlé "prskání" okraje polštářku (AM modulace hlasitosti + FM chvění)
+    // 3. Rychlé "prskání" okraje polštářku (FM + AM modulace)
     const flutterOsc = ctx.createOscillator();
-    flutterOsc.type = 'triangle';
-    const flutterStart = (isLongFlutter ? 34 : 26) + Math.random() * 12;
-    const flutterEnd = 16 + Math.random() * 8;
+    flutterOsc.type = 'sawtooth';
+    const flutterStart = (isLongFlutter ? 36 : 28) + Math.random() * 10;
+    const flutterEnd = 15 + Math.random() * 7;
     flutterOsc.frequency.setValueAtTime(flutterStart, now);
     flutterOsc.frequency.exponentialRampToValueAtTime(flutterEnd, now + duration);
 
     const fmGain = ctx.createGain();
-    fmGain.gain.setValueAtTime(16 * jitter, now);
+    fmGain.gain.setValueAtTime(20 * jitter, now);
     flutterOsc.connect(fmGain);
-    fmGain.connect(fundamental.frequency);
+    fmGain.connect(mainOsc.frequency);
 
-    // Amplitudová modulace pro přerušovaný "prskavý" efekt gumy
     const chopGain = ctx.createGain();
-    chopGain.gain.setValueAtTime(0.65, now);
+    chopGain.gain.setValueAtTime(0.62, now);
     const amDepth = ctx.createGain();
-    amDepth.gain.setValueAtTime(0.35, now);
+    amDepth.gain.setValueAtTime(0.38, now);
     flutterOsc.connect(amDepth);
     amDepth.connect(chopGain.gain);
 
-    // 3. Dva rezonanční formantové filtry (dutina polštářku + gumový výdech)
-    const bodyFormant = ctx.createBiquadFilter();
-    bodyFormant.type = 'bandpass';
-    bodyFormant.frequency.setValueAtTime(245 * jitter, now);
-    bodyFormant.frequency.exponentialRampToValueAtTime(155 * jitter, now + duration);
-    bodyFormant.Q.setValueAtTime(3.2, now);
+    // 4. Rezonanční dolní propust (zachová basy i drsné prskání)
+    const lpFilter = ctx.createBiquadFilter();
+    lpFilter.type = 'lowpass';
+    lpFilter.frequency.setValueAtTime(680 * jitter, now);
+    lpFilter.frequency.exponentialRampToValueAtTime(240 * jitter, now + duration);
+    lpFilter.Q.setValueAtTime(4.2, now);
 
-    const rubberFormant = ctx.createBiquadFilter();
-    rubberFormant.type = 'bandpass';
-    rubberFormant.frequency.setValueAtTime(640 * jitter, now);
-    rubberFormant.frequency.exponentialRampToValueAtTime(380 * jitter, now + duration);
-    rubberFormant.Q.setValueAtTime(4.0, now);
+    // Mírné zkreslení (waveshaper) pro autentické "gumové" zabarvení
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 256 - 1;
+      curve[i] = Math.tanh(x * 2.2);
+    }
+    shaper.curve = curve;
 
-    const bodyGain = ctx.createGain();
-    bodyGain.gain.setValueAtTime(0.75, now);
-    const rubberGain = ctx.createGain();
-    rubberGain.gain.setValueAtTime(0.45, now);
-
-    // Hlavní obálka hlasitosti
     const masterEnv = ctx.createGain();
-    const attack = 0.012 + Math.random() * 0.008;
+    const attack = 0.010 + Math.random() * 0.006;
     masterEnv.gain.setValueAtTime(0.001, now);
-    masterEnv.gain.linearRampToValueAtTime(0.46 * volScale, now + attack);
-    masterEnv.gain.setValueAtTime(0.38 * volScale, now + duration * 0.72);
+    masterEnv.gain.linearRampToValueAtTime(0.85 * volScale, now + attack);
+    masterEnv.gain.setValueAtTime(0.75 * volScale, now + duration * 0.72);
     masterEnv.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-    fundamental.connect(chopGain);
-    chopGain.connect(bodyFormant);
-    chopGain.connect(rubberFormant);
-
-    bodyFormant.connect(bodyGain);
-    rubberFormant.connect(rubberGain);
-
-    bodyGain.connect(masterEnv);
-    rubberGain.connect(masterEnv);
+    mainOsc.connect(chopGain);
+    subOsc.connect(chopGain);
+    chopGain.connect(lpFilter);
+    lpFilter.connect(shaper);
+    shaper.connect(masterEnv);
     masterEnv.connect(ctx.destination);
 
-    fundamental.start(now);
+    mainOsc.start(now);
+    subOsc.start(now);
     flutterOsc.start(now);
-    fundamental.stop(now + duration + 0.02);
+    mainOsc.stop(now + duration + 0.02);
+    subOsc.stop(now + duration + 0.02);
     flutterOsc.stop(now + duration + 0.02);
-
-    // 4. Vzduchový šum na konci výdechu (unikající zbytek vzduchu)
-    if (noiseBuffer) {
-      const noise = ctx.createBufferSource();
-      noise.buffer = noiseBuffer;
-      const nFilter = ctx.createBiquadFilter();
-      nFilter.type = 'bandpass';
-      nFilter.frequency.setValueAtTime(980 * jitter, now);
-      nFilter.Q.setValueAtTime(1.8, now);
-
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.001, now);
-      nGain.gain.linearRampToValueAtTime(0.11 * volScale, now + duration * 0.45);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      noise.connect(nFilter);
-      nFilter.connect(nGain);
-      nGain.connect(ctx.destination);
-      noise.start(now, Math.random() * 0.7, duration);
-    }
   }
 
+  // Věrohodné tříštění skla: kaskáda krátkých vysokofrekvenčních šumových výbuchů (střepy)
   function playGlassSmashSound() {
     const ctx = ensureAudioContext();
-    if (!ctx) return;
+    if (!ctx || !noiseBuffer) return;
 
     const now = ctx.currentTime;
-    const basePitches = [1320, 1760, 2280, 2940];
+    const shardCount = 9;
 
-    basePitches.forEach(function (freq, idx) {
-      const osc = ctx.createOscillator();
+    for (let i = 0; i < shardCount; i++) {
+      const delay = i === 0 ? 0 : 0.012 + Math.random() * 0.14;
+      const dur = 0.018 + Math.random() * 0.032;
+
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(2400 + Math.random() * 3400, now + delay);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(3200 + Math.random() * 4200, now + delay);
+      bp.Q.setValueAtTime(2.5 + Math.random() * 3.0, now + delay);
+
       const gain = ctx.createGain();
-      const delay = idx * 0.018 + Math.random() * 0.012;
-      const dur = 0.09 + Math.random() * 0.06;
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq * (0.92 + Math.random() * 0.16), now + delay);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + delay + dur);
-
+      const peak = (i === 0 ? 0.42 : 0.16 + Math.random() * 0.18);
       gain.gain.setValueAtTime(0.001, now + delay);
-      gain.gain.linearRampToValueAtTime(0.14, now + delay + 0.006);
+      gain.gain.linearRampToValueAtTime(peak, now + delay + 0.002);
       gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
 
-      osc.connect(gain);
+      src.connect(hp);
+      hp.connect(bp);
+      bp.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + delay);
-      osc.stop(now + delay + dur + 0.01);
-    });
+
+      src.start(now + delay, Math.random() * 0.9, dur);
+    }
   }
 
   function playFanfareSound() {
@@ -667,7 +657,8 @@ window.Okurky.App = (function () {
   function updatePauseButtonUI() {
     const st = Engine.getState();
     const paused = st && st.isPaused;
-    dom.pauseLabel.textContent = paused ? t('resume') : t('pause');
+    dom.pauseLabel.textContent = paused ? '▶' : '⏸️';
+    dom.btnPause.setAttribute('aria-label', paused ? t('resume') : t('pause'));
   }
 
   function togglePause() {
@@ -785,6 +776,16 @@ window.Okurky.App = (function () {
     for (let i = 0; i < closeBtns.length; i++) {
       closeBtns[i].addEventListener('click', function () {
         closeModal(this.getAttribute('data-close'));
+      });
+    }
+
+    // Klepnutí na pozadí mimo okno Konec hry dialog zavře a ukáže plochu
+    const gameOverModal = document.getElementById('modalGameOver');
+    if (gameOverModal) {
+      gameOverModal.addEventListener('click', function (e) {
+        if (e.target === gameOverModal) {
+          closeModal('modalGameOver');
+        }
       });
     }
 
