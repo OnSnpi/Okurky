@@ -8,12 +8,12 @@ window.Okurky.App = (function () {
     sound: true,
     haptics: true,
     lang: 'cs',
-    royalMode: false
+    theme: 'classic'
   };
 
   let stats = {
     bestScore: 0,
-    royalUnlocked: false
+    unlockedThemes: ['classic']
   };
 
   let audioCtx = null;
@@ -115,7 +115,7 @@ window.Okurky.App = (function () {
     }
   }
 
-  // --- ORGANICKÝ WEB AUDIO SYNTETIZÁTOR (0 externích MP3) ---
+  // --- ORGANICKÝ WEB AUDIO SYNTETIZÁTOR ---
   function ensureAudioContext() {
     if (!settings.sound) return null;
     if (!audioCtx) {
@@ -139,79 +139,121 @@ window.Okurky.App = (function () {
     return audioCtx;
   }
 
-  // Organický zvuk prdnutí s mikro-variacemi (bez kulometného efektu)
+  // Realistický fyzikální model gumového prdícího polštářku (pulzní prskání + dvojitý rezonátor)
   function playFartSound(isHit) {
     const ctx = ensureAudioContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    const jitter = 0.85 + Math.random() * 0.34;
-    const duration = (isHit ? 0.24 : 0.32) * (0.9 + Math.random() * 0.25);
-    const attack = 0.008 + Math.random() * 0.007;
-    const volScale = 0.85 + Math.random() * 0.3;
+    const stylePick = Math.random();
+    const isShortSqueak = stylePick < 0.28;
+    const isLongFlutter = stylePick > 0.72;
 
-    // 1. Základní bublavý tón (pilovitý oscilátor s klesající i vlnitou frekvencí)
-    const osc = ctx.createOscillator();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
+    const duration = isShortSqueak
+      ? 0.16 + Math.random() * 0.06
+      : isLongFlutter
+        ? 0.42 + Math.random() * 0.14
+        : 0.26 + Math.random() * 0.09;
 
-    osc.type = 'sawtooth';
-    const startFreq = (isHit ? 145 : 118) * jitter;
-    const endFreq = (isHit ? 68 : 48) * jitter;
+    const jitter = 0.88 + Math.random() * 0.26;
+    const volScale = 0.88 + Math.random() * 0.24;
 
-    osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(32, endFreq), now + duration);
+    // 1. Základní pulzy chvějící se gumy (nízkofrekvenční pilovitá vlna)
+    const fundamental = ctx.createOscillator();
+    fundamental.type = 'sawtooth';
 
-    // Vibrace membrány polštářku (LFO)
-    lfo.type = 'triangle';
-    lfo.frequency.setValueAtTime(26 + Math.random() * 14, now);
-    lfoGain.gain.setValueAtTime(22 * jitter, now);
-    lfo.connect(lfoGain);
-    lfoGain.connect(osc.frequency);
+    const fStart = (isShortSqueak ? 92 : 68) * jitter;
+    const fMid = (isLongFlutter ? 56 : 74) * jitter;
+    const fEnd = (isShortSqueak ? 54 : 38) * jitter;
 
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(340 * jitter, now);
-    filter.Q.setValueAtTime(2.6 + Math.random() * 1.2, now);
+    fundamental.frequency.setValueAtTime(fStart, now);
+    fundamental.frequency.linearRampToValueAtTime(fMid, now + duration * 0.35);
+    fundamental.frequency.exponentialRampToValueAtTime(Math.max(28, fEnd), now + duration);
 
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.32 * volScale, now + attack);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    // 2. Rychlé "prskání" okraje polštářku (AM modulace hlasitosti + FM chvění)
+    const flutterOsc = ctx.createOscillator();
+    flutterOsc.type = 'triangle';
+    const flutterStart = (isLongFlutter ? 34 : 26) + Math.random() * 12;
+    const flutterEnd = 16 + Math.random() * 8;
+    flutterOsc.frequency.setValueAtTime(flutterStart, now);
+    flutterOsc.frequency.exponentialRampToValueAtTime(flutterEnd, now + duration);
 
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
+    const fmGain = ctx.createGain();
+    fmGain.gain.setValueAtTime(16 * jitter, now);
+    flutterOsc.connect(fmGain);
+    fmGain.connect(fundamental.frequency);
 
-    osc.start(now);
-    lfo.start(now);
-    osc.stop(now + duration + 0.02);
-    lfo.stop(now + duration + 0.02);
+    // Amplitudová modulace pro přerušovaný "prskavý" efekt gumy
+    const chopGain = ctx.createGain();
+    chopGain.gain.setValueAtTime(0.65, now);
+    const amDepth = ctx.createGain();
+    amDepth.gain.setValueAtTime(0.35, now);
+    flutterOsc.connect(amDepth);
+    amDepth.connect(chopGain.gain);
 
-    // 2. Vzduchový sykot přes sdílený buffer bílého šumu
+    // 3. Dva rezonanční formantové filtry (dutina polštářku + gumový výdech)
+    const bodyFormant = ctx.createBiquadFilter();
+    bodyFormant.type = 'bandpass';
+    bodyFormant.frequency.setValueAtTime(245 * jitter, now);
+    bodyFormant.frequency.exponentialRampToValueAtTime(155 * jitter, now + duration);
+    bodyFormant.Q.setValueAtTime(3.2, now);
+
+    const rubberFormant = ctx.createBiquadFilter();
+    rubberFormant.type = 'bandpass';
+    rubberFormant.frequency.setValueAtTime(640 * jitter, now);
+    rubberFormant.frequency.exponentialRampToValueAtTime(380 * jitter, now + duration);
+    rubberFormant.Q.setValueAtTime(4.0, now);
+
+    const bodyGain = ctx.createGain();
+    bodyGain.gain.setValueAtTime(0.75, now);
+    const rubberGain = ctx.createGain();
+    rubberGain.gain.setValueAtTime(0.45, now);
+
+    // Hlavní obálka hlasitosti
+    const masterEnv = ctx.createGain();
+    const attack = 0.012 + Math.random() * 0.008;
+    masterEnv.gain.setValueAtTime(0.001, now);
+    masterEnv.gain.linearRampToValueAtTime(0.46 * volScale, now + attack);
+    masterEnv.gain.setValueAtTime(0.38 * volScale, now + duration * 0.72);
+    masterEnv.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    fundamental.connect(chopGain);
+    chopGain.connect(bodyFormant);
+    chopGain.connect(rubberFormant);
+
+    bodyFormant.connect(bodyGain);
+    rubberFormant.connect(rubberGain);
+
+    bodyGain.connect(masterEnv);
+    rubberGain.connect(masterEnv);
+    masterEnv.connect(ctx.destination);
+
+    fundamental.start(now);
+    flutterOsc.start(now);
+    fundamental.stop(now + duration + 0.02);
+    flutterOsc.stop(now + duration + 0.02);
+
+    // 4. Vzduchový šum na konci výdechu (unikající zbytek vzduchu)
     if (noiseBuffer) {
       const noise = ctx.createBufferSource();
       noise.buffer = noiseBuffer;
       const nFilter = ctx.createBiquadFilter();
       nFilter.type = 'bandpass';
-      nFilter.frequency.setValueAtTime(1450 * (0.8 + Math.random() * 0.4), now);
-      nFilter.Q.setValueAtTime(1.4, now);
+      nFilter.frequency.setValueAtTime(980 * jitter, now);
+      nFilter.Q.setValueAtTime(1.8, now);
 
       const nGain = ctx.createGain();
       nGain.gain.setValueAtTime(0.001, now);
-      nGain.gain.linearRampToValueAtTime(0.16 * volScale, now + attack);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.9);
+      nGain.gain.linearRampToValueAtTime(0.11 * volScale, now + duration * 0.45);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noise.connect(nFilter);
       nFilter.connect(nGain);
       nGain.connect(ctx.destination);
-
-      const offset = Math.random() * 0.8;
-      noise.start(now, offset, duration);
+      noise.start(now, Math.random() * 0.7, duration);
     }
   }
 
-  // Cinknutí a rozbití sklenice okurek
   function playGlassSmashSound() {
     const ctx = ensureAudioContext();
     if (!ctx) return;
@@ -273,6 +315,13 @@ window.Okurky.App = (function () {
     return str;
   }
 
+  function getThemeDisplayName(themeId) {
+    if (themeId === 'emerald') return t('themeEmerald');
+    if (themeId === 'tournament') return t('themeTournament');
+    if (themeId === 'royal') return t('themeRoyal');
+    return t('themeClassic');
+  }
+
   function applyTranslations() {
     document.documentElement.lang = settings.lang;
     const nodes = document.querySelectorAll('[data-i18n]');
@@ -282,7 +331,7 @@ window.Okurky.App = (function () {
       el.textContent = t(key);
     }
     updatePauseButtonUI();
-    updateRoyalSettingsUI();
+    updateSettingsModalUI();
   }
 
   function setStatus(text, tone) {
@@ -293,7 +342,6 @@ window.Okurky.App = (function () {
   // --- VYKRESLENÍ 4 VARIANT SKLENIC DLE KRESBY DĚTÍ ---
   function buildJarSvgMarkup(variantId) {
     if (variantId === 'wide3') {
-      // Širší nízká sklenice se 3 tenčími okurkami a víčkem s očkem
       return (
         '<svg class="jar-svg" viewBox="0 0 120 110">' +
         '  <rect class="jar-glass-fill" x="14" y="24" width="92" height="78" rx="14" stroke-width="5"/>' +
@@ -308,7 +356,6 @@ window.Okurky.App = (function () {
     }
 
     if (variantId === 'square3') {
-      // Hranatější široká sklenice se 3 silnějšími okurkami
       return (
         '<svg class="jar-svg" viewBox="0 0 120 120">' +
         '  <rect class="jar-glass-fill" x="14" y="20" width="92" height="90" rx="12" stroke-width="5"/>' +
@@ -322,7 +369,6 @@ window.Okurky.App = (function () {
     }
 
     if (variantId === 'tall2') {
-      // Vysoká úzká sklenice se 2 dlouhými okurkami
       return (
         '<svg class="jar-svg" viewBox="0 0 90 135">' +
         '  <rect class="jar-glass-fill" x="14" y="20" width="62" height="106" rx="12" stroke-width="5"/>' +
@@ -334,7 +380,6 @@ window.Okurky.App = (function () {
       );
     }
 
-    // Výchozí 'classic2': klasická zavařovačka se 2 silnějšími okurkami a víčkem s očkem
     return (
       '<svg class="jar-svg" viewBox="0 0 100 124">' +
       '  <rect class="jar-glass-fill" x="15" y="24" width="70" height="90" rx="15" stroke-width="5"/>' +
@@ -355,13 +400,14 @@ window.Okurky.App = (function () {
     dom.scoreValue.textContent = st.score;
     dom.bestValue.textContent = stats.bestScore;
 
-    // Ukazatel vzduchu (5 bublin)
     let airHtml = '';
     for (let i = 0; i < Cfg.GAME.MAX_AIR; i++) {
       const emptyClass = i >= st.air ? ' empty' : '';
-      airHtml += '<span class="air-puff' + emptyClass + '">💨</span>';
+      airHtml += '<span class="air-dot' + emptyClass + '"></span>';
     }
     dom.airMeter.innerHTML = airHtml;
+
+    dom.btnUndo.disabled = !Engine.canUndo();
   }
 
   function renderArena() {
@@ -373,7 +419,6 @@ window.Okurky.App = (function () {
     const h = rect.height || 480;
     const minDim = Math.min(w, h);
 
-    // Polštářek
     const cushionSize = Math.round(minDim * Cfg.GAME.CUSHION_RADIUS_RATIO * 2.15);
     dom.cushionActor.style.width = cushionSize + 'px';
     dom.cushionActor.style.height = Math.round(cushionSize * 1.15) + 'px';
@@ -388,7 +433,6 @@ window.Okurky.App = (function () {
       dom.cushionActor.classList.remove('teleport-warn');
     }
 
-    // Sklenice (synchronizace DOM elementů podle uid)
     const activeUids = {};
     const baseJarSize = minDim * Cfg.GAME.JAR_RADIUS_RATIO * 2.05;
 
@@ -427,7 +471,6 @@ window.Okurky.App = (function () {
       }
     }
 
-    // Odstranění už neexistujících sklenic
     const existing = dom.jarsLayer.querySelectorAll('.jar-entity');
     for (let i = 0; i < existing.length; i++) {
       const uid = existing[i].getAttribute('data-uid');
@@ -437,7 +480,7 @@ window.Okurky.App = (function () {
     }
   }
 
-  // --- VIZUÁLNÍ EFEKTY (obláček prdu, střepy sklenice, letící skóre) ---
+  // --- VIZUÁLNÍ EFEKTY ---
   function spawnFartCloudFx(origin, isHit) {
     const dirX = Math.sin(origin.angle);
     const dirY = -Math.cos(origin.angle);
@@ -464,7 +507,6 @@ window.Okurky.App = (function () {
   }
 
   function spawnSmashFx(jar) {
-    // Skleněné střepy
     for (let i = 0; i < 9; i++) {
       const shard = document.createElement('div');
       shard.className = 'glass-shard';
@@ -478,7 +520,6 @@ window.Okurky.App = (function () {
       setTimeout(function () { shard.remove(); }, 580);
     }
 
-    // +2 / +3 okurky
     const badge = document.createElement('div');
     badge.className = 'float-score';
     badge.textContent = '+' + jar.pickles + ' 🥒';
@@ -499,7 +540,6 @@ window.Okurky.App = (function () {
     const res = Engine.triggerFart(aspect);
     if (!res) return;
 
-    // Animace smrsknutí polštářku
     dom.cushionActor.classList.remove('squish');
     void dom.cushionActor.offsetWidth;
     dom.cushionActor.classList.add('squish');
@@ -533,33 +573,53 @@ window.Okurky.App = (function () {
     setStatus(t('statusGameOver'), 'miss');
 
     let isNewRecord = false;
-    let justUnlockedRoyal = false;
+    let newlyUnlockedTheme = null;
 
     if (finalScore > stats.bestScore) {
       stats.bestScore = finalScore;
       isNewRecord = true;
     }
 
-    if (!stats.royalUnlocked && finalScore >= Cfg.GAME.ROYAL_UNLOCK_SCORE) {
-      stats.royalUnlocked = true;
-      justUnlockedRoyal = true;
-      settings.royalMode = true;
-      applyRoyalTheme();
+    if (!Array.isArray(stats.unlockedThemes)) {
+      stats.unlockedThemes = ['classic'];
+    }
+
+    const themeOrder = ['emerald', 'tournament', 'royal'];
+    for (let i = 0; i < themeOrder.length; i++) {
+      const th = themeOrder[i];
+      const req = Cfg.THEME_UNLOCKS[th];
+      if (finalScore >= req && stats.unlockedThemes.indexOf(th) === -1) {
+        stats.unlockedThemes.push(th);
+        newlyUnlockedTheme = th;
+      }
+    }
+
+    if (newlyUnlockedTheme) {
+      settings.theme = newlyUnlockedTheme;
+      applyTheme();
       saveSettings();
     }
 
     saveStats();
     renderHud();
-    updateRoyalSettingsUI();
+    updateSettingsModalUI();
 
-    if (isNewRecord || justUnlockedRoyal) {
+    if (isNewRecord || newlyUnlockedTheme) {
       playFanfareSound();
     }
 
     dom.finalScoreVal.textContent = finalScore;
     dom.finalBestVal.textContent = stats.bestScore;
     dom.newRecordBanner.classList.toggle('hidden', !isNewRecord);
-    dom.royalUnlockedBanner.classList.toggle('hidden', !justUnlockedRoyal);
+
+    if (newlyUnlockedTheme) {
+      dom.themeUnlockedBanner.textContent = t('unlockedThemeFmt', {
+        name: getThemeDisplayName(newlyUnlockedTheme)
+      });
+      dom.themeUnlockedBanner.classList.remove('hidden');
+    } else {
+      dom.themeUnlockedBanner.classList.add('hidden');
+    }
 
     openModal('modalGameOver');
   }
@@ -594,10 +654,19 @@ window.Okurky.App = (function () {
     saveStateNow();
   }
 
+  function handleUndo() {
+    if (!Engine.undo()) return;
+    dom.jarsLayer.innerHTML = '';
+    updatePauseButtonUI();
+    setStatus(t('statusUndone'), '');
+    renderHud();
+    renderArena();
+    saveStateNow();
+  }
+
   function updatePauseButtonUI() {
     const st = Engine.getState();
     const paused = st && st.isPaused;
-    dom.pauseIcon.textContent = paused ? '▶️' : '⏸️';
     dom.pauseLabel.textContent = paused ? t('resume') : t('pause');
   }
 
@@ -611,19 +680,54 @@ window.Okurky.App = (function () {
     saveStateNow();
   }
 
-  // --- ROYAL MOTIV A MODÁLNÍ OKNA ---
-  function applyRoyalTheme() {
-    const active = stats.royalUnlocked && settings.royalMode;
-    document.body.classList.toggle('royal-mode', active);
-    dom.royalBadge.classList.toggle('hidden', !active);
+  // --- MOTIVY A NASTAVENÍ (Diffequa / Homino dlaždice) ---
+  function applyTheme() {
+    document.body.classList.remove('theme-emerald', 'theme-tournament', 'theme-royal');
+    if (settings.theme === 'emerald') {
+      document.body.classList.add('theme-emerald');
+    } else if (settings.theme === 'tournament') {
+      document.body.classList.add('theme-tournament');
+    } else if (settings.theme === 'royal') {
+      document.body.classList.add('theme-royal');
+    }
   }
 
-  function updateRoyalSettingsUI() {
-    dom.toggleRoyal.disabled = !stats.royalUnlocked;
-    dom.toggleRoyal.checked = stats.royalUnlocked && settings.royalMode;
-    dom.royalHint.textContent = stats.royalUnlocked
-      ? t('royalUnlockedHint')
-      : t('royalLockedHint');
+  function isThemeUnlocked(themeId) {
+    if (themeId === 'classic') return true;
+    return Array.isArray(stats.unlockedThemes) && stats.unlockedThemes.indexOf(themeId) !== -1;
+  }
+
+  function updateSettingsModalUI() {
+    dom.settingsBestVal.textContent = stats.bestScore;
+
+    dom.btnLangCs.classList.toggle('active', settings.lang === 'cs');
+    dom.btnLangEn.classList.toggle('active', settings.lang === 'en');
+
+    dom.btnToggleSound.classList.toggle('active', settings.sound);
+    dom.soundTileText.textContent = settings.sound ? t('soundOn') : t('soundOff');
+
+    dom.btnToggleHaptics.classList.toggle('active', settings.haptics);
+    dom.hapticsTileText.textContent = settings.haptics ? t('hapticsOn') : t('hapticsOff');
+
+    const themeTiles = document.querySelectorAll('.theme-tile');
+    for (let i = 0; i < themeTiles.length; i++) {
+      const tile = themeTiles[i];
+      const th = tile.getAttribute('data-theme');
+      const unlocked = isThemeUnlocked(th);
+      tile.classList.toggle('active', settings.theme === th);
+      tile.classList.toggle('locked', !unlocked);
+
+      const statusEl = tile.querySelector('.theme-status');
+      if (statusEl) {
+        if (th === 'classic') {
+          statusEl.textContent = t('statusBase');
+        } else if (unlocked) {
+          statusEl.textContent = t('statusUnlocked');
+        } else {
+          statusEl.textContent = t('statusLockedFmt', { n: Cfg.THEME_UNLOCKS[th] });
+        }
+      }
+    }
   }
 
   function openModal(id) {
@@ -653,6 +757,7 @@ window.Okurky.App = (function () {
 
   function bindEvents() {
     dom.arena.addEventListener('pointerdown', handleArenaTap);
+    dom.btnUndo.addEventListener('click', handleUndo);
 
     dom.btnNewGame.addEventListener('click', function () {
       const st = Engine.getState();
@@ -672,7 +777,7 @@ window.Okurky.App = (function () {
     });
 
     dom.btnSettings.addEventListener('click', function () {
-      updateRoyalSettingsUI();
+      updateSettingsModalUI();
       openModal('modalSettings');
     });
 
@@ -683,64 +788,83 @@ window.Okurky.App = (function () {
       });
     }
 
-    dom.toggleSound.addEventListener('change', function () {
-      settings.sound = !!this.checked;
-      saveSettings();
-    });
-
-    dom.toggleHaptics.addEventListener('change', function () {
-      settings.haptics = !!this.checked;
-      saveSettings();
-    });
-
-    dom.selectLang.addEventListener('change', function () {
-      settings.lang = this.value === 'en' ? 'en' : 'cs';
+    dom.btnLangCs.addEventListener('click', function () {
+      settings.lang = 'cs';
       saveSettings();
       applyTranslations();
     });
 
-    dom.toggleRoyal.addEventListener('change', function () {
-      if (!stats.royalUnlocked) return;
-      settings.royalMode = !!this.checked;
-      applyRoyalTheme();
+    dom.btnLangEn.addEventListener('click', function () {
+      settings.lang = 'en';
       saveSettings();
+      applyTranslations();
     });
+
+    dom.btnToggleSound.addEventListener('click', function () {
+      settings.sound = !settings.sound;
+      saveSettings();
+      updateSettingsModalUI();
+      if (settings.sound) {
+        playFartSound(false);
+      }
+    });
+
+    dom.btnToggleHaptics.addEventListener('click', function () {
+      settings.haptics = !settings.haptics;
+      saveSettings();
+      updateSettingsModalUI();
+      if (settings.haptics) {
+        triggerHaptic('medium');
+      }
+    });
+
+    const themeTiles = document.querySelectorAll('.theme-tile');
+    for (let i = 0; i < themeTiles.length; i++) {
+      themeTiles[i].addEventListener('click', function () {
+        const th = this.getAttribute('data-theme');
+        if (!isThemeUnlocked(th)) return;
+        settings.theme = th;
+        applyTheme();
+        saveSettings();
+        updateSettingsModalUI();
+      });
+    }
   }
 
   function cacheDom() {
     dom.scoreValue = document.getElementById('scoreValue');
     dom.bestValue = document.getElementById('bestValue');
     dom.airMeter = document.getElementById('airMeter');
-    dom.royalBadge = document.getElementById('royalBadge');
     dom.statusBar = document.getElementById('statusBar');
     dom.arena = document.getElementById('arena');
     dom.jarsLayer = document.getElementById('jarsLayer');
     dom.fxLayer = document.getElementById('fxLayer');
     dom.cushionActor = document.getElementById('cushionActor');
-    dom.btnNewGame = document.getElementById('btnNewGame');
-    dom.btnPause = document.getElementById('btnPause');
-    dom.pauseIcon = document.getElementById('pauseIcon');
-    dom.pauseLabel = document.getElementById('pauseLabel');
+    dom.btnUndo = document.getElementById('btnUndo');
     dom.btnHelp = document.getElementById('btnHelp');
+    dom.btnPause = document.getElementById('btnPause');
+    dom.pauseLabel = document.getElementById('pauseLabel');
+    dom.btnNewGame = document.getElementById('btnNewGame');
     dom.btnSettings = document.getElementById('btnSettings');
     dom.btnConfirmNewYes = document.getElementById('btnConfirmNewYes');
     dom.btnPlayAgain = document.getElementById('btnPlayAgain');
-    dom.toggleSound = document.getElementById('toggleSound');
-    dom.toggleHaptics = document.getElementById('toggleHaptics');
-    dom.selectLang = document.getElementById('selectLang');
-    dom.toggleRoyal = document.getElementById('toggleRoyal');
-    dom.royalHint = document.getElementById('royalHint');
+    dom.settingsBestVal = document.getElementById('settingsBestVal');
+    dom.btnLangCs = document.getElementById('btnLangCs');
+    dom.btnLangEn = document.getElementById('btnLangEn');
+    dom.btnToggleSound = document.getElementById('btnToggleSound');
+    dom.soundTileText = document.getElementById('soundTileText');
+    dom.btnToggleHaptics = document.getElementById('btnToggleHaptics');
+    dom.hapticsTileText = document.getElementById('hapticsTileText');
     dom.finalScoreVal = document.getElementById('finalScoreVal');
     dom.finalBestVal = document.getElementById('finalBestVal');
     dom.newRecordBanner = document.getElementById('newRecordBanner');
-    dom.royalUnlockedBanner = document.getElementById('royalUnlockedBanner');
+    dom.themeUnlockedBanner = document.getElementById('themeUnlockedBanner');
   }
 
   // --- INICIALIZACE APLIKACE ---
   async function init() {
     cacheDom();
 
-    // Načtení nastavení (s autodetekcí jazyka zařízení při prvním spuštění)
     const rawSettings = await storageRead(Cfg.STORAGE_KEYS.SETTINGS);
     if (rawSettings) {
       try {
@@ -753,7 +877,6 @@ window.Okurky.App = (function () {
       saveSettings();
     }
 
-    // Načtení statistik
     const rawStats = await storageRead(Cfg.STORAGE_KEYS.STATS);
     if (rawStats) {
       try {
@@ -762,14 +885,10 @@ window.Okurky.App = (function () {
       } catch (e) {}
     }
 
-    dom.toggleSound.checked = settings.sound;
-    dom.toggleHaptics.checked = settings.haptics;
-    dom.selectLang.value = settings.lang;
-    applyRoyalTheme();
+    applyTheme();
     applyTranslations();
     bindEvents();
 
-    // Obnova uložené partie (ošetření dohrané hry po restartu aplikace!)
     const rawState = await storageRead(Cfg.STORAGE_KEYS.STATE);
     const restored = Engine.restoreFromJSON(rawState);
 
@@ -780,7 +899,6 @@ window.Okurky.App = (function () {
       updatePauseButtonUI();
 
       if (st.isGameOver) {
-        // Nikdy znovu nespouštět výherní/proherní modál ani fanfáru po restartu
         setStatus(t('statusGameOver'), 'miss');
       } else if (st.isPaused) {
         setStatus(t('statusPaused'), '');
