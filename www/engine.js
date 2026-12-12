@@ -24,7 +24,8 @@ window.Okurky.Engine = (function () {
         teleportWarn: false
       },
       jars: [],
-      variantBag: []
+      variantBag: [],
+      chilliCooldown: 7.0
     };
   }
 
@@ -89,10 +90,10 @@ window.Okurky.Engine = (function () {
     return Math.max(5.5, 11.0 - extra * 0.06);
   }
 
-  function findFreePosition() {
+  function findFreePosition(extraMarginDist) {
     const margin = 0.14;
-    const minJarDist = 0.21;
-    const minCushionDist = 0.22;
+    const minJarDist = extraMarginDist || 0.22;
+    const minCushionDist = 0.23;
 
     for (let attempt = 0; attempt < 45; attempt++) {
       const x = margin + Math.random() * (1 - 2 * margin);
@@ -122,11 +123,12 @@ window.Okurky.Engine = (function () {
 
   function spawnJar() {
     const variant = nextVariantFromBag();
-    const pos = findFreePosition();
+    const pos = findFreePosition(0.22);
     const lifetime = getJarLifetime(state.score);
 
     const jar = {
       uid: nextJarUid++,
+      isChilli: false,
       variantId: variant.id,
       pickles: variant.pickles,
       wRatio: variant.wRatio,
@@ -141,9 +143,44 @@ window.Okurky.Engine = (function () {
     return jar;
   }
 
+  function spawnChilliJar() {
+    const pos = findFreePosition(0.26);
+    const life = 6.5 + Math.random() * 2.5;
+    const jar = {
+      uid: nextJarUid++,
+      isChilli: true,
+      variantId: 'chilli',
+      pickles: 0,
+      wRatio: 1.0,
+      hRatio: 1.15,
+      x: pos.x,
+      y: pos.y,
+      maxLife: life,
+      lifeLeft: life,
+      justSpawned: true
+    };
+    state.jars.push(jar);
+    return jar;
+  }
+
+  function getPickleJarCount() {
+    let count = 0;
+    for (let i = 0; i < state.jars.length; i++) {
+      if (!state.jars[i].isChilli) count++;
+    }
+    return count;
+  }
+
+  function hasActiveChilliJar() {
+    for (let i = 0; i < state.jars.length; i++) {
+      if (state.jars[i].isChilli) return true;
+    }
+    return false;
+  }
+
   function ensureJarCount() {
     const target = getTargetJarCount(state.score);
-    while (state.jars.length < target) {
+    while (getPickleJarCount() < target) {
       spawnJar();
     }
   }
@@ -225,25 +262,41 @@ window.Okurky.Engine = (function () {
       c.teleportWarn = false;
     }
 
-    const expiredJars = [];
+    const expiredPickleJars = [];
     for (let i = state.jars.length - 1; i >= 0; i--) {
       const jar = state.jars[i];
       jar.justSpawned = false;
       if (jar.maxLife !== null && jar.lifeLeft !== null) {
         jar.lifeLeft -= clampedDt;
         if (jar.lifeLeft <= 0) {
-          expiredJars.push(jar);
+          if (jar.isChilli) {
+            state.chilliCooldown = 7.5 + Math.random() * 6.5;
+          } else {
+            expiredPickleJars.push(jar);
+          }
           state.jars.splice(i, 1);
         }
       }
     }
 
-    if (expiredJars.length > 0) {
+    if (expiredPickleJars.length > 0) {
       ensureJarCount();
     }
 
+    // Občasné objevení chilli sklenice ve fázi mizejících sklenic
+    if (state.score >= Cfg.GAME.CHILLI_START_SCORE && !hasActiveChilliJar()) {
+      if (typeof state.chilliCooldown !== 'number') {
+        state.chilliCooldown = 6.0;
+      }
+      state.chilliCooldown -= clampedDt;
+      if (state.chilliCooldown <= 0) {
+        spawnChilliJar();
+        state.chilliCooldown = 8.0 + Math.random() * 6.0;
+      }
+    }
+
     return {
-      expiredJars: expiredJars,
+      expiredJars: expiredPickleJars,
       teleported: teleported
     };
   }
@@ -297,10 +350,38 @@ window.Okurky.Engine = (function () {
     }
 
     if (hitIndex !== -1) {
-      // Po zásahu se historie vyčistí (nelze vracet už rozbitou sklenici)
-      historyStack = [];
       const hitJar = state.jars[hitIndex];
       state.jars.splice(hitIndex, 1);
+
+      if (hitJar.isChilli) {
+        // Zásah pálivé chilli sklenice = rozbije se, ale ubere 1 vzduch jako prázdný výstřel
+        state.chilliCooldown = 8.0 + Math.random() * 6.5;
+        historyStack.push(snapshotBeforeShot);
+        if (historyStack.length > 10) {
+          historyStack.shift();
+        }
+
+        state.air = Math.max(0, state.air - 1);
+        if (state.air === 0) {
+          state.isGameOver = true;
+          state.isPaused = false;
+          historyStack = [];
+        }
+
+        return {
+          hit: false,
+          hitChilli: true,
+          jar: hitJar,
+          gained: 0,
+          score: state.score,
+          air: state.air,
+          isGameOver: state.isGameOver,
+          origin: { x: c.x, y: c.y, angle: c.angle }
+        };
+      }
+
+      // Zásah sklenice s okurkami
+      historyStack = [];
       state.score += hitJar.pickles;
 
       if (state.air < Cfg.GAME.MAX_AIR) {
@@ -311,6 +392,7 @@ window.Okurky.Engine = (function () {
 
       return {
         hit: true,
+        hitChilli: false,
         jar: hitJar,
         gained: hitJar.pickles,
         score: state.score,
