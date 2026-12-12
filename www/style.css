@@ -308,6 +308,25 @@ body.theme-emerald .jar-lid-fill {
   stroke: #365314;
 }
 
+.chilli-lid-fill {
+  fill: #ef4444;
+  stroke: #991b1b;
+}
+
+.chilli-pod {
+  fill: #dc2626;
+  stroke: #7f1d1d;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.chilli-stem {
+  fill: none;
+  stroke: #15803d;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
 /* Posuvník zbývajícího času sklenice */
 .jar-timer-bar {
   flex-shrink: 0;
@@ -451,6 +470,10 @@ body.theme-emerald .aim-guide span {
   text-shadow: 0 2px 4px rgba(255, 255, 255, 0.9);
   transform: translate(-50%, -50%);
   animation: floatUp 0.75s ease-out forwards;
+}
+
+.float-score.chilli-penalty {
+  color: #dc2626;
 }
 
 body.theme-royal .float-score,
