@@ -16,6 +16,7 @@ window.Okurky.Config = {
     BASE_SPEED: 0.16,
     BASE_ROT_SPEED: 1.75,
     TIMER_START_SCORE: 16,
+    CHILLI_START_SCORE: 18,
     TELEPORT_START_SCORE: 28
   },
 
@@ -53,7 +54,7 @@ window.Okurky.Config = {
       helpGradTitle: 'Postupná gradace hry:',
       helpGrad1: '• S rostoucím skóre se polštářek pohybuje i točí rychleji.',
       helpGrad2: '• Na ploše postupně ubývá sklenic (ze 4 na 3 a poté na 2).',
-      helpGrad3: '• Od 10 okurek dostanou sklenice časový posuvník a od 24 okurek se polštářek občas přemístí.',
+      helpGrad3: '• Ve fázi odpočtu se občas objeví sklenice s červeným chilli – trefa ubere 1 vzduch, nebo sama zmizí.',
       helpWarn: 'Pozor: Jakmile spotřebuješ všechen vzduch, partie končí!',
       gotIt: 'Rozumím, hrát',
       settingsTitle: 'Nastavení hry',
@@ -88,9 +89,10 @@ window.Okurky.Config = {
       statusPaused: 'Hra je pozastavena.',
       statusGameOver: 'Došel vzduch! Klepni na Nová hra.',
       statusHit: 'BUM! +{n} okurky v košíku!',
+      statusChilliHit: 'Pálivé chilli! Zbývá vzduchu: {air}',
       statusMiss: 'Prd naprázdno! Zbývá vzduchu: {air}',
       statusJarExpired: 'Sklenice zmizela a objevila se jinde.',
-      statusUndone: 'Poslední prázdný výstřel vrácen zpět.'
+      statusUndone: 'Poslední chybný výstřel vrácen zpět.'
     },
     en: {
       appTitle: 'Pickles',
@@ -111,7 +113,7 @@ window.Okurky.Config = {
       helpGradTitle: 'Difficulty progression:',
       helpGrad1: '• As your score rises, the cushion drifts and spins faster.',
       helpGrad2: '• Fewer jars stay on the board at once (4 → 3 → 2).',
-      helpGrad3: '• At 10 pickles, jars gain countdown bars; at 24 pickles, the cushion occasionally teleports.',
+      helpGrad3: '• During the countdown phase, red chilli jars appear occasionally – hitting one costs 1 air, or it vanishes on its own.',
       helpWarn: 'Watch out: Once you run out of air, the game ends!',
       gotIt: 'Got it, play',
       settingsTitle: 'Game Settings',
@@ -146,9 +148,10 @@ window.Okurky.Config = {
       statusPaused: 'Game paused.',
       statusGameOver: 'Out of air! Tap New Game to play again.',
       statusHit: 'POP! +{n} pickles collected!',
+      statusChilliHit: 'Spicy chilli! Air left: {air}',
       statusMiss: 'Missed! Air left: {air}',
       statusJarExpired: 'A jar vanished and moved!',
-      statusUndone: 'Last missed shot undone.'
+      statusUndone: 'Last bad shot undone.'
     }
   }
 };
