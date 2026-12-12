@@ -644,6 +644,7 @@ window.Okurky.Engine = (function () {
       isGameOver: state.isGameOver,
       origin: originInfo
     };
+  }
 
   function serialize() {
     return JSON.stringify({
