@@ -233,42 +233,54 @@ window.Okurky.App = (function () {
     flutterOsc.stop(now + duration + 0.02);
   }
 
-  // Věrohodné tříštění skla: kaskáda krátkých vysokofrekvenčních šumových výbuchů (střepy)
+  // Hlasité tříštění skla: ostrý náraz šumu + kaskáda cinkajících skleněných střepů
   function playGlassSmashSound() {
     const ctx = ensureAudioContext();
-    if (!ctx || !noiseBuffer) return;
+    if (!ctx) return;
 
-    const now = ctx.currentTime;
-    const shardCount = 9;
+    const baseTime = ctx.currentTime + 0.04;
 
-    for (let i = 0; i < shardCount; i++) {
-      const delay = i === 0 ? 0 : 0.012 + Math.random() * 0.14;
-      const dur = 0.018 + Math.random() * 0.032;
-
-      const src = ctx.createBufferSource();
-      src.buffer = noiseBuffer;
+    // 1. Hlavní ostrý zvuk prasknutí skla (širokopásmový vysoký šum)
+    if (noiseBuffer) {
+      const burst = ctx.createBufferSource();
+      burst.buffer = noiseBuffer;
 
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.setValueAtTime(2400 + Math.random() * 3400, now + delay);
+      hp.frequency.setValueAtTime(1650, baseTime);
 
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(3200 + Math.random() * 4200, now + delay);
-      bp.Q.setValueAtTime(2.5 + Math.random() * 3.0, now + delay);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.001, baseTime);
+      env.gain.linearRampToValueAtTime(0.75, baseTime + 0.004);
+      env.gain.exponentialRampToValueAtTime(0.001, baseTime + 0.16);
 
-      const gain = ctx.createGain();
-      const peak = (i === 0 ? 0.42 : 0.16 + Math.random() * 0.18);
-      gain.gain.setValueAtTime(0.001, now + delay);
-      gain.gain.linearRampToValueAtTime(peak, now + delay + 0.002);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      burst.connect(hp);
+      hp.connect(env);
+      env.connect(ctx.destination);
+      burst.start(baseTime, Math.random() * 0.5, 0.18);
+    }
 
-      src.connect(hp);
-      hp.connect(bp);
-      bp.connect(gain);
-      gain.connect(ctx.destination);
+    // 2. Kaskáda cinkajících padajících střepů (ne harmonické pípání, ale ostré skleněné dozvuky)
+    const shardFreqs = [2480, 3190, 4120, 2890, 4760, 3540, 5280];
+    for (let i = 0; i < shardFreqs.length; i++) {
+      const delay = 0.015 + i * 0.024 + Math.random() * 0.025;
+      const dur = 0.045 + Math.random() * 0.055;
 
-      src.start(now + delay, Math.random() * 0.9, dur);
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      const f = shardFreqs[i] * (0.9 + Math.random() * 0.2);
+      osc.frequency.setValueAtTime(f, baseTime + delay);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.82, baseTime + delay + dur);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, baseTime + delay);
+      g.gain.linearRampToValueAtTime(0.28, baseTime + delay + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.001, baseTime + delay + dur);
+
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(baseTime + delay);
+      osc.stop(baseTime + delay + dur + 0.01);
     }
   }
 
