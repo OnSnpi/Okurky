@@ -86,7 +86,7 @@ window.Okurky.Engine = (function () {
   function getJarLifetime(score) {
     if (score < Cfg.GAME.TIMER_START_SCORE) return null;
     const extra = Math.max(0, score - Cfg.GAME.TIMER_START_SCORE);
-    return Math.max(3.6, 6.8 - extra * 0.065);
+    return Math.max(5.5, 11.0 - extra * 0.06);
   }
 
   function findFreePosition() {
