@@ -21,6 +21,7 @@ window.Okurky.App = (function () {
   let rafId = null;
   let lastFrameTime = 0;
   let saveDebounceTimer = null;
+  let gameOverOpenedAt = 0;
 
   const dom = {};
 
@@ -623,7 +624,10 @@ window.Okurky.App = (function () {
       dom.themeUnlockedBanner.classList.add('hidden');
     }
 
-    openModal('modalGameOver');
+    setTimeout(function () {
+      gameOverOpenedAt = Date.now();
+      openModal('modalGameOver');
+    }, 220);
   }
 
   function gameLoop(timestamp) {
@@ -791,11 +795,11 @@ window.Okurky.App = (function () {
       });
     }
 
-    // Klepnutí na pozadí mimo okno Konec hry dialog zavře a ukáže plochu
+    // Klepnutí na pozadí mimo okno Konec hry dialog zavře a ukáže plochu (s ochranou proti dozvuku dotyku)
     const gameOverModal = document.getElementById('modalGameOver');
     if (gameOverModal) {
       gameOverModal.addEventListener('click', function (e) {
-        if (e.target === gameOverModal) {
+        if (e.target === gameOverModal && Date.now() - gameOverOpenedAt > 400) {
           closeModal('modalGameOver');
         }
       });
