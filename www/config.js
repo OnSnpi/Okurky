@@ -15,9 +15,11 @@ window.Okurky.Config = {
     BLAST_CONE_DEG: 24,
     BASE_SPEED: 0.16,
     BASE_ROT_SPEED: 1.75,
+    BONUS_START_SCORE: 14,
     TIMER_START_SCORE: 16,
     CHILLI_START_SCORE: 18,
-    TELEPORT_START_SCORE: 28
+    TELEPORT_START_SCORE: 28,
+    ROCK_START_SCORE: 35
   },
 
   THEME_UNLOCKS: {
@@ -53,8 +55,8 @@ window.Okurky.Config = {
       helpRule4: 'Zásoba vzduchu: Máš 5 vzduchů (tečky nahoře). Zásah vzduch doplní, výstřel naprázdno 1 ubere.',
       helpGradTitle: 'Postupná gradace hry:',
       helpGrad1: '• S rostoucím skóre se polštářek pohybuje i točí rychleji.',
-      helpGrad2: '• Na ploše postupně ubývá sklenic (ze 4 na 3 a poté na 2).',
-      helpGrad3: '• Ve fázi odpočtu se občas objeví sklenice s červeným chilli – trefa ubere 1 vzduch, nebo sama zmizí.',
+      helpGrad2: '• Na ploše postupně ubývá sklenic (ze 4 na 3 a poté na 2) a přibývají kameny i trampolíny.',
+      helpGrad3: '• Ve fázi odpočtu se objevují pálivé chilli sklenice a klikací bonusy (dvojitý výdech, tlaková vlna, zpomalení, vzduch).',
       helpWarn: 'Pozor: Jakmile spotřebuješ všechen vzduch, partie končí!',
       gotIt: 'Rozumím, hrát',
       settingsTitle: 'Nastavení hry',
@@ -92,7 +94,11 @@ window.Okurky.Config = {
       statusChilliHit: 'Pálivé chilli! Zbývá vzduchu: {air}',
       statusMiss: 'Prd naprázdno! Zbývá vzduchu: {air}',
       statusJarExpired: 'Sklenice zmizela a objevila se jinde.',
-      statusUndone: 'Poslední chybný výstřel vrácen zpět.'
+      statusUndone: 'Poslední chybný výstřel vrácen zpět.',
+      bonusDouble: '↔ Dvojitý výdech ({n}×)',
+      bonusMega: '📢 Obří vlna ({n}×)',
+      bonusSlow: '🧊 Zpomalení ({s} s)',
+      bonusAirPicked: '💨 Doplněn +1 vzduch!'
     },
     en: {
       appTitle: 'Pickles',
@@ -112,8 +118,8 @@ window.Okurky.Config = {
       helpRule4: 'Air supply: You have 5 puffs of air (top dots). Hits refill air; misses cost 1 puff.',
       helpGradTitle: 'Difficulty progression:',
       helpGrad1: '• As your score rises, the cushion drifts and spins faster.',
-      helpGrad2: '• Fewer jars stay on the board at once (4 → 3 → 2).',
-      helpGrad3: '• During the countdown phase, red chilli jars appear occasionally – hitting one costs 1 air, or it vanishes on its own.',
+      helpGrad2: '• Fewer jars stay on the board at once (4 → 3 → 2), while rocks and trampolines appear.',
+      helpGrad3: '• During the countdown phase, spicy chilli jars and tappable power-ups (dual blast, mega wave, slow-mo, air) appear.',
       helpWarn: 'Watch out: Once you run out of air, the game ends!',
       gotIt: 'Got it, play',
       settingsTitle: 'Game Settings',
@@ -151,7 +157,11 @@ window.Okurky.Config = {
       statusChilliHit: 'Spicy chilli! Air left: {air}',
       statusMiss: 'Missed! Air left: {air}',
       statusJarExpired: 'A jar vanished and moved!',
-      statusUndone: 'Last bad shot undone.'
+      statusUndone: 'Last bad shot undone.',
+      bonusDouble: '↔ Dual Blast ({n}×)',
+      bonusMega: '📢 Mega Wave ({n}×)',
+      bonusSlow: '🧊 Slow-Mo ({s}s)',
+      bonusAirPicked: '💨 +1 Air refilled!'
     }
   }
 };
