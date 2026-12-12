@@ -285,6 +285,44 @@ window.Okurky.App = (function () {
     }
   }
 
+  function playTrampolineSound() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.32, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  function playPickupSound() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [587.33, 880].forEach(function (freq, idx) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t = now + idx * 0.065;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.24, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    });
+  }
+
   function playFanfareSound() {
     const ctx = ensureAudioContext();
     if (!ctx) return;
@@ -451,6 +489,102 @@ window.Okurky.App = (function () {
       dom.cushionActor.classList.remove('teleport-warn');
     }
 
+    // Vizuální zobrazení aktivního bonusu (Dvojitý výdech / Obří vlna / Zpomalení)
+    const bonus = st.activeBonus;
+    const isDouble = Boolean(bonus && bonus.type === 'double');
+    const isMega = Boolean(bonus && bonus.type === 'mega');
+
+    dom.backNozzle.classList.toggle('hidden', !isDouble);
+    dom.backAimGuide.classList.toggle('hidden', !isDouble);
+    dom.aimGuide.classList.toggle('mega-aim', isMega);
+    dom.backAimGuide.classList.toggle('mega-aim', isMega);
+
+    if (bonus) {
+      dom.activeBonusBadge.classList.remove('hidden');
+      if (bonus.type === 'double') {
+        dom.activeBonusBadge.textContent = t('bonusDouble', { n: bonus.charges });
+      } else if (bonus.type === 'mega') {
+        dom.activeBonusBadge.textContent = t('bonusMega', { n: bonus.charges });
+      } else if (bonus.type === 'slow') {
+        dom.activeBonusBadge.textContent = t('bonusSlow', { s: Math.ceil(bonus.timeLeft) });
+      }
+    } else {
+      dom.activeBonusBadge.classList.add('hidden');
+    }
+
+    // Kameny a trampolíny
+    const rocks = st.rocks || [];
+    const activeRockUids = {};
+    const rockSize = Math.round(minDim * 0.145);
+
+    for (let i = 0; i < rocks.length; i++) {
+      const rock = rocks[i];
+      activeRockUids[rock.uid] = true;
+      let rEl = dom.rocksLayer.querySelector('[data-uid="' + rock.uid + '"]');
+      if (!rEl) {
+        rEl = document.createElement('div');
+        rEl.className = 'rock-entity';
+        rEl.setAttribute('data-uid', rock.uid);
+        rEl.innerHTML = buildRockSvgMarkup(rock.isTrampoline) +
+          '<div class="jar-timer-bar"><div class="jar-timer-fill"></div></div>';
+        dom.rocksLayer.appendChild(rEl);
+      }
+
+      if (rock.justBounced) {
+        rEl.classList.remove('bounce-anim');
+        void rEl.offsetWidth;
+        rEl.classList.add('bounce-anim');
+      }
+
+      rEl.style.width = rockSize + 'px';
+      rEl.style.height = rockSize + 'px';
+      rEl.style.left = (rock.x * 100).toFixed(2) + '%';
+      rEl.style.top = (rock.y * 100).toFixed(2) + '%';
+
+      const rFill = rEl.querySelector('.jar-timer-fill');
+      const rPct = Math.max(0, Math.min(100, (rock.lifeLeft / rock.maxLife) * 100));
+      rFill.style.width = rPct.toFixed(1) + '%';
+    }
+
+    const existingRocks = dom.rocksLayer.querySelectorAll('.rock-entity');
+    for (let i = 0; i < existingRocks.length; i++) {
+      if (!activeRockUids[existingRocks[i].getAttribute('data-uid')]) {
+        existingRocks[i].remove();
+      }
+    }
+
+    // Klikací bonusové předměty na ploše
+    const pickups = st.pickups || [];
+    const activePickupUids = {};
+    const pickupIcons = { double: '↔️', mega: '📢', slow: '🧊', air: '💨' };
+
+    for (let i = 0; i < pickups.length; i++) {
+      const pk = pickups[i];
+      activePickupUids[pk.uid] = true;
+      let pEl = dom.bonusLayer.querySelector('[data-uid="' + pk.uid + '"]');
+      if (!pEl) {
+        pEl = document.createElement('div');
+        pEl.className = 'bonus-item';
+        pEl.setAttribute('data-uid', pk.uid);
+        pEl.innerHTML = '<div class="bonus-bubble">' + (pickupIcons[pk.type] || '⭐') + '</div>';
+        pEl.addEventListener('pointerdown', function (ev) {
+          ev.stopPropagation();
+          ev.preventDefault();
+          handlePickupTap(pk.uid);
+        });
+        dom.bonusLayer.appendChild(pEl);
+      }
+      pEl.style.left = (pk.x * 100).toFixed(2) + '%';
+      pEl.style.top = (pk.y * 100).toFixed(2) + '%';
+    }
+
+    const existingPickups = dom.bonusLayer.querySelectorAll('.bonus-item');
+    for (let i = 0; i < existingPickups.length; i++) {
+      if (!activePickupUids[existingPickups[i].getAttribute('data-uid')]) {
+        existingPickups[i].remove();
+      }
+    }
+
     const activeUids = {};
     const baseJarSize = minDim * Cfg.GAME.JAR_RADIUS_RATIO * 2.05;
 
@@ -498,29 +632,65 @@ window.Okurky.App = (function () {
     }
   }
 
+  function buildRockSvgMarkup(isTrampoline) {
+    if (isTrampoline) {
+      return (
+        '<svg class="rock-svg" viewBox="0 0 100 100">' +
+        '  <path d="M 18 76 Q 12 46 34 38 Q 52 32 70 40 Q 88 48 82 76 Q 50 86 18 76 Z" fill="#64748b" stroke="#334155" stroke-width="4.5"/>' +
+        '  <path d="M 28 38 L 36 22 M 72 38 L 64 22" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>' +
+        '  <rect x="20" y="14" width="60" height="11" rx="5.5" fill="#facc15" stroke="#b45309" stroke-width="3.5"/>' +
+        '</svg>'
+      );
+    }
+    return (
+      '<svg class="rock-svg" viewBox="0 0 100 100">' +
+      '  <path d="M 16 72 Q 10 38 35 24 Q 58 14 78 30 Q 92 48 82 74 Q 50 86 16 72 Z" fill="#94a3b8" stroke="#475569" stroke-width="5"/>' +
+      '  <path d="M 30 36 Q 46 28 60 35" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>' +
+      '</svg>'
+    );
+  }
+
+  function triggerScreenFlash(colorClass, shake) {
+    dom.screenFlash.className = 'screen-flash';
+    void dom.screenFlash.offsetWidth;
+    dom.screenFlash.classList.add(colorClass);
+
+    if (shake) {
+      dom.arena.classList.remove('shake');
+      void dom.arena.offsetWidth;
+      dom.arena.classList.add('shake');
+    }
+  }
+
   // --- VIZUÁLNÍ EFEKTY ---
   function spawnFartCloudFx(origin, isHit) {
-    const dirX = Math.sin(origin.angle);
-    const dirY = -Math.cos(origin.angle);
-    const count = isHit ? 5 : 3;
+    const angles = origin.isDouble ? [origin.angle, origin.angle + Math.PI] : [origin.angle];
+    const scaleBonus = origin.isMega ? 1.65 : 1.0;
 
-    for (let i = 0; i < count; i++) {
-      const cloud = document.createElement('div');
-      cloud.className = 'fart-cloud';
-      const spread = (Math.random() - 0.5) * 0.45;
-      const a = origin.angle + spread;
-      const dist = (45 + Math.random() * 85) * (isHit ? 1.35 : 0.95);
-      const size = 24 + Math.random() * 24;
+    for (let aIdx = 0; aIdx < angles.length; aIdx++) {
+      const baseA = angles[aIdx];
+      const dirX = Math.sin(baseA);
+      const dirY = -Math.cos(baseA);
+      const count = (isHit ? 5 : 3) + (origin.isMega ? 3 : 0);
 
-      cloud.style.width = size + 'px';
-      cloud.style.height = size + 'px';
-      cloud.style.left = (origin.x * 100 + dirX * 4).toFixed(1) + '%';
-      cloud.style.top = (origin.y * 100 + dirY * 4).toFixed(1) + '%';
-      cloud.style.setProperty('--dx', Math.round(Math.sin(a) * dist) + 'px');
-      cloud.style.setProperty('--dy', Math.round(-Math.cos(a) * dist) + 'px');
+      for (let i = 0; i < count; i++) {
+        const cloud = document.createElement('div');
+        cloud.className = 'fart-cloud';
+        const spread = (Math.random() - 0.5) * (origin.isMega ? 0.85 : 0.45);
+        const a = baseA + spread;
+        const dist = (45 + Math.random() * 85) * (isHit ? 1.35 : 0.95) * scaleBonus;
+        const size = (24 + Math.random() * 24) * scaleBonus;
 
-      dom.fxLayer.appendChild(cloud);
-      setTimeout(function () { cloud.remove(); }, 480);
+        cloud.style.width = size + 'px';
+        cloud.style.height = size + 'px';
+        cloud.style.left = (origin.x * 100 + dirX * 4).toFixed(1) + '%';
+        cloud.style.top = (origin.y * 100 + dirY * 4).toFixed(1) + '%';
+        cloud.style.setProperty('--dx', Math.round(Math.sin(a) * dist) + 'px');
+        cloud.style.setProperty('--dy', Math.round(-Math.cos(a) * dist) + 'px');
+
+        dom.fxLayer.appendChild(cloud);
+        setTimeout(function () { cloud.remove(); }, 480);
+      }
     }
   }
 
@@ -570,12 +740,18 @@ window.Okurky.App = (function () {
 
     if (res.hit) {
       playGlassSmashSound();
-      spawnSmashFx(res.jar);
+      for (let i = 0; i < res.jars.length; i++) {
+        spawnSmashFx(res.jars[i]);
+      }
+      triggerScreenFlash('flash-green', false);
       triggerHaptic('heavy');
       setStatus(t('statusHit', { n: res.gained }), 'hit');
     } else if (res.hitChilli) {
       playGlassSmashSound();
-      spawnSmashFx(res.jar);
+      for (let i = 0; i < res.jars.length; i++) {
+        spawnSmashFx(res.jars[i]);
+      }
+      triggerScreenFlash('flash-red', true);
       triggerHaptic('error');
       setStatus(t('statusChilliHit', { air: res.air }), 'miss');
     } else {
@@ -650,6 +826,19 @@ window.Okurky.App = (function () {
     }, 220);
   }
 
+  function handlePickupTap(uid) {
+    const res = Engine.collectPickup(uid);
+    if (!res) return;
+    playPickupSound();
+    triggerHaptic('medium');
+    if (res.type === 'air') {
+      setStatus(t('bonusAirPicked'), 'hit');
+    }
+    renderHud();
+    renderArena();
+    saveStateNow();
+  }
+
   function gameLoop(timestamp) {
     if (!lastFrameTime) lastFrameTime = timestamp;
     const dt = (timestamp - lastFrameTime) / 1000;
@@ -657,7 +846,12 @@ window.Okurky.App = (function () {
 
     const st = Engine.getState();
     if (st && !st.isGameOver && !st.isPaused) {
-      const tickRes = Engine.step(dt);
+      const rect = dom.arena.getBoundingClientRect();
+      const aspect = rect.width && rect.height ? rect.width / rect.height : 0.62;
+      const tickRes = Engine.step(dt, aspect);
+      if (tickRes.bouncedTrampoline) {
+        playTrampolineSound();
+      }
       if (tickRes.expiredJars.length > 0) {
         setStatus(t('statusJarExpired'), '');
       }
@@ -671,6 +865,8 @@ window.Okurky.App = (function () {
   function startNewSession() {
     closeAllModals();
     dom.jarsLayer.innerHTML = '';
+    dom.rocksLayer.innerHTML = '';
+    dom.bonusLayer.innerHTML = '';
     dom.fxLayer.innerHTML = '';
     Engine.startNewGame();
     updatePauseButtonUI();
@@ -874,9 +1070,16 @@ window.Okurky.App = (function () {
     dom.airMeter = document.getElementById('airMeter');
     dom.statusBar = document.getElementById('statusBar');
     dom.arena = document.getElementById('arena');
+    dom.rocksLayer = document.getElementById('rocksLayer');
     dom.jarsLayer = document.getElementById('jarsLayer');
+    dom.bonusLayer = document.getElementById('bonusLayer');
     dom.fxLayer = document.getElementById('fxLayer');
+    dom.screenFlash = document.getElementById('screenFlash');
+    dom.activeBonusBadge = document.getElementById('activeBonusBadge');
     dom.cushionActor = document.getElementById('cushionActor');
+    dom.aimGuide = document.getElementById('aimGuide');
+    dom.backAimGuide = document.getElementById('backAimGuide');
+    dom.backNozzle = document.getElementById('backNozzle');
     dom.btnUndo = document.getElementById('btnUndo');
     dom.btnHelp = document.getElementById('btnHelp');
     dom.btnPause = document.getElementById('btnPause');
