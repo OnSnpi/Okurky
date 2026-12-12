@@ -342,8 +342,23 @@ window.Okurky.App = (function () {
     dom.statusBar.className = 'status-bar' + (tone ? ' ' + tone : '');
   }
 
-  // --- VYKRESLENÍ 4 VARIANT SKLENIC DLE KRESBY DĚTÍ ---
+  // --- VYKRESLENÍ SKLENIC DLE KRESBY DĚTÍ (4 OKURKOVÉ + 1 CHILLI) ---
   function buildJarSvgMarkup(variantId) {
+    if (variantId === 'chilli') {
+      return (
+        '<svg class="jar-svg" viewBox="0 0 100 124">' +
+        '  <rect class="jar-glass-fill" x="15" y="24" width="70" height="90" rx="15" stroke-width="5"/>' +
+        '  <rect x="20" y="34" width="60" height="74" rx="10" fill="#fca5a5" fill-opacity="0.34"/>' +
+        '  <path class="chilli-stem" d="M 35 45 C 33 39 36 37 39 38"/>' +
+        '  <path class="chilli-pod" d="M 32 45 C 40 44 45 58 41 78 C 38 92 31 101 27 102 C 25 97 29 84 29 70 C 29 56 28 47 32 45 Z"/>' +
+        '  <path class="chilli-stem" d="M 64 45 C 66 39 63 37 60 38"/>' +
+        '  <path class="chilli-pod" d="M 67 45 C 59 44 54 58 58 78 C 61 92 68 101 72 102 C 74 97 70 84 70 70 C 70 56 71 47 67 45 Z"/>' +
+        '  <rect class="chilli-lid-fill" x="23" y="14" width="54" height="12" rx="5" stroke-width="4"/>' +
+        '  <path d="M 50 14 L 50 4" stroke="#991b1b" stroke-width="5" stroke-linecap="round"/>' +
+        '</svg>'
+      );
+    }
+
     if (variantId === 'wide3') {
       return (
         '<svg class="jar-svg" viewBox="0 0 120 110">' +
@@ -524,8 +539,8 @@ window.Okurky.App = (function () {
     }
 
     const badge = document.createElement('div');
-    badge.className = 'float-score';
-    badge.textContent = '+' + jar.pickles + ' 🥒';
+    badge.className = 'float-score' + (jar.isChilli ? ' chilli-penalty' : '');
+    badge.textContent = jar.isChilli ? '-1 💨 🌶️' : '+' + jar.pickles + ' 🥒';
     badge.style.left = (jar.x * 100).toFixed(1) + '%';
     badge.style.top = (jar.y * 100).toFixed(1) + '%';
     dom.fxLayer.appendChild(badge);
@@ -558,6 +573,11 @@ window.Okurky.App = (function () {
       spawnSmashFx(res.jar);
       triggerHaptic('heavy');
       setStatus(t('statusHit', { n: res.gained }), 'hit');
+    } else if (res.hitChilli) {
+      playGlassSmashSound();
+      spawnSmashFx(res.jar);
+      triggerHaptic('error');
+      setStatus(t('statusChilliHit', { air: res.air }), 'miss');
     } else {
       triggerHaptic('error');
       setStatus(t('statusMiss', { air: res.air }), 'miss');
